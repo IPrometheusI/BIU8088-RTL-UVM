@@ -1,0 +1,17 @@
+///////////////////////////////////////////////////////////////////////
+//
+//  RegistroBUF.v
+//  
+//  This module serves as a buffer
+//
+///////////////////////////////////////////////////////////////////////
+
+module RegistroBUF (IN, ENA, OUT);
+
+    input [7:0] IN;
+    input ENA;
+    output wire [7:0] OUT;
+
+    assign OUT = ENA ? IN : 8'h00;
+    
+endmodule
