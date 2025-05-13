@@ -50,6 +50,9 @@ module DUT (CLK, RST,                                                           
     output reg [19:0] DIR;
 
     //Banco de Interfaz
+    /*
+        Falta sumar a registro IP cuando OP lea una intruccion IP = IP + 1
+    */
     SEG_Bank Bank(CLK, WR_ENA, SEL_SEG, DATA_REG, CS, SS, ES, DS, IP, IP_WR, IP_SUM);
 
 
