@@ -14,7 +14,7 @@ interface BIU_interface;
         short int -> 16 bits
         long int  -> 64 bits
     */
-    logic    //tipo de dato de 4 estados equivale a -> wire y -> reg
+   
 
 endinterface
 
