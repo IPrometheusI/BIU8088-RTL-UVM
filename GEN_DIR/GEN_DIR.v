@@ -26,7 +26,7 @@ module GEN_DIR (CLK, OP, SEL_SEG, SEL_Reg1, SEL_Reg2,
 
     // Señales internas
     wire [15:0] Reg1, Reg2;
-    wire [15:0] operando_1;
+    reg [15:0] operando_1;
     wire [15:0] suma1, suma2, suma3;
 
     // Mux para seleccionar registros
@@ -56,8 +56,9 @@ module GEN_DIR (CLK, OP, SEL_SEG, SEL_Reg1, SEL_Reg2,
     end
 
     // ALU final para generar la dirección
-    wire [15:0] op_2;
+    wire [15:0] op_1, op_2;
+    assign op_1 = operando_1;
     assign op_2 = operando_2;
-    ALU_20bits alu_final({operando_1, 4'b0000}, {4'b0000, op_2}, DIR);
+    ALU_20bits alu_final({op_1, 4'b0000}, {4'b0000, op_2}, DIR);
 
 endmodule
