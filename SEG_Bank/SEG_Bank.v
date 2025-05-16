@@ -9,10 +9,10 @@
 //`include "SEG_Bank/Reg16bits.v"
 //`include "SEG_Bank/RegistroIP.v"
 
-module SEG_Bank(CLK, WR_ENA, SEL_SEG, DATA_REG, CS, SS, ES, DS, IP, IP_WR, IP_SUM);
+module SEG_Bank(CLK, RST, WR_ENA, SEL_SEG, DATA_REG, CS, SS, ES, DS, IP, IP_WR, IP_SUM);
     
-    input CLK, WR_ENA, IP_WR, IP_SUM;
-    inout [1:0] SEL_SEG; 
+    input CLK, RST, WR_ENA, IP_WR, IP_SUM;
+    inout [1:0] SEL_SEG;        
     input [15:0] DATA_REG;
     output reg [15:0] CS, SS, ES, DS, IP;
 
