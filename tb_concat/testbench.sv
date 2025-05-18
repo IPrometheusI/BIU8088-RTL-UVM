@@ -48,10 +48,12 @@ import biu_pkg::*;
 // 3) INTERFACE
 //───────────────────────────────────────────────────────────────
 interface BIU_if (input bit CLK);
+
    logic RST;
    tri   [7:0] BUS_IN , BUS_EX;
    logic WR, RD; 
-   tri   iWR, iRD; //puede ser wire
+   tri iWR, iRD; //puede ser wire
+
 
    logic [2:0] OP, SEL_Reg1, SEL_Reg2;
    logic [1:0] SEL_SEG;
@@ -64,19 +66,35 @@ interface BIU_if (input bit CLK);
    logic        WR_ENA;
    logic [15:0] DATA_REG;
    logic        IP_SUM;
+  
+  
+  // Valores por defecto
+  initial begin
+    {WR,RD,WR_ENA,Q_ENA,OP,SEL_SEG,
+     SEL_Reg1,SEL_Reg2,Relativo,SP,BP,DI,SI,BX,
+     DATA_REG,IP_SUM} = '0;
+  end
+  
+	assign iWR = 1'b0;
+	assign iRD = 1'b0;
+  //assign BUS_IN = 8'hZZ;
+  //assign BUS_EX = 8'hZZ;
 
-   clocking cb @(posedge CLK);
-      default input #1ns output #0ns;
-      output WR, RD, iWR, iRD, WR_ENA,
-             SEL_Reg1, SEL_Reg2,
-             SP, BP, DI, SI, BX,
-             DATA_REG, IP_SUM;
-      input  DIR, INST, Q_ENA, OP, SEL_SEG, Relativo, BUS_EX, BUS_IN;
-   endclocking
+    clocking cb @(posedge CLK);
+     default input #1ns output #0ns;
+     //              ↓↓↓ añadimos los cuatro signals ↓↓↓
+     output WR, RD, iWR, iRD, WR_ENA, Q_ENA, OP, SEL_SEG, Relativo,
+            SEL_Reg1, SEL_Reg2,
+            SP, BP, DI, SI, BX,
+            DATA_REG, IP_SUM;
+     inout  BUS_IN, BUS_EX;
+     input  DIR, INST;
+  endclocking
 
    // Modified modports to include BUS_IN and other required signals
    modport drv (clocking cb, output CLK, RST, OP, SEL_SEG, Relativo, Q_ENA, inout BUS_IN);
-   modport mon (clocking cb, input CLK, RST, BUS_IN);
+   modport mon (input CLK, RST, BUS_IN, Q_ENA, OP, SEL_SEG, Relativo);
+
 endinterface
 
 //───────────────────────────────────────────────────────────────
@@ -85,12 +103,22 @@ endinterface
 class generator extends uvm_component;
    uvm_blocking_put_port #(biu_txn_t) outbox;
    rand biu_txn_t tx;
-   cg_ops cov;
+   cg_ops           cov;
+   virtual BIU_if   vif;
    `uvm_component_utils(generator)
-
-   function new(string n, uvm_component p); super.new(n,p);
-      outbox = new("outbox", this);  cov = new;
-   endfunction
+  
+  
+  // ctor primero ➜ aquí inicializas cov/outbox\n
+  function new(string n, uvm_component p);
+    super.new(n,p);
+    outbox = new("outbox", this);
+    cov = new;
+  endfunction
+  
+  function void build_phase(uvm_phase phase);
+  if(!uvm_config_db#(virtual BIU_if)::get(this,"*","vif",vif))
+    `uvm_fatal("GEN","No VIF");
+  endfunction
 
    task run_phase(uvm_phase phase);
      phase.raise_objection(this, "start traffic");
@@ -103,6 +131,7 @@ class generator extends uvm_component;
          }) else `uvm_fatal("GEN","Rand failed");
          outbox.put(tx);
          cov.sample(tx.op, tx.sel_seg);
+         @(posedge vif.CLK); // ← un ciclo cada transacción
       end
      phase.drop_objection(this, "traffic done");
    endtask
@@ -137,7 +166,7 @@ class driver extends uvm_component;
          vif.cb.OP       <= t.op;
          vif.cb.SEL_SEG  <= t.sel_seg;
          vif.cb.Relativo <= t.offset;
-         vif.Q_ENA       <= 1; @(vif.cb); vif.Q_ENA <= 0;
+         vif.cb.Q_ENA <= 1; @(vif.cb); vif.cb.Q_ENA <= 0;
       end
    endtask
 endclass
@@ -153,18 +182,18 @@ class monitor extends uvm_component;
       if(!uvm_config_db#(virtual BIU_if.mon)::get(this,"","vif",vif))
          `uvm_fatal("MON","No VIF");
    endfunction
-
+  
    task run_phase(uvm_phase phase);
       forever begin
-         @(vif.cb);
-         if(vif.cb.Q_ENA) begin
-            biu_txn_t obs;
-            obs.data_byte = vif.BUS_IN;  // Now BUS_IN is explicitly in the monitor modport
-            obs.op        = vif.cb.OP;
-            obs.sel_seg   = vif.cb.SEL_SEG;
-            obs.offset    = vif.cb.Relativo;
-            ap.write(obs);
-         end
+        @(posedge vif.CLK);
+        if(vif.Q_ENA) begin
+          biu_txn_t obs;
+          obs.data_byte = vif.BUS_IN;
+          obs.op = vif.OP; 
+          obs.sel_seg = vif.SEL_SEG;
+          obs.offset = vif.Relativo;
+          ap.write(obs);
+        end
       end
    endtask
 endclass

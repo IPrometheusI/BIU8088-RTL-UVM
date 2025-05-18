@@ -14,7 +14,7 @@
 //`include "Mux2a1.v"
 //`include "RegistroBUF.v"
 
-`timescale 1ns/1ps
+`timescale 1ns/1ns
 module buffer (CLK, RST, BUS_IN, BUS_EX, WR, RD, iWR, iRD);
 
     input CLK, RST, WR, RD, iWR, iRD;
@@ -39,7 +39,7 @@ endmodule
 //
 ///////////////////////////////////////////////////////////////////////
 
-`timescale 1ns/1ps
+`timescale 1ns/1ns
 
 module Mux2a1 (A, B, SEL, OUT);
 
@@ -64,7 +64,7 @@ endmodule
 //  This module serves as a buffer
 //
 ///////////////////////////////////////////////////////////////////////
-`timescale 1ns/1ps
+`timescale 1ns/1ns
 
 module RegistroBUF (IN, ENA, OUT);
 
@@ -83,7 +83,7 @@ endmodule
 //
 ///////////////////////////////////////////////////////////////////////
 
-`timescale 1ns/1ps
+`timescale 1ns/1ns
 
 module ALU_16bits (A, B, S);
 
@@ -103,7 +103,7 @@ endmodule
 //
 ///////////////////////////////////////////////////////////////////////
 
-`timescale 1ns/1ps
+`timescale 1ns/1ns
 
 module ALU_20bits (A, B, S);
 
@@ -128,7 +128,7 @@ endmodule
 //`include "GEN_DIR/ALU_20bits.v"
 //`include "GEN_DIR/Mux4a1.v"
 //`include "GEN_DIR/Mux8a1.v"
-`timescale 1ns/1ps
+`timescale 1ns/1ns
 
 module GEN_DIR (CLK, OP, SEL_SEG, SEL_Reg1, SEL_Reg2,
                 CS, ES, SS, DS, IP, Relativo,
@@ -188,7 +188,7 @@ endmodule
 //
 ///////////////////////////////////////////////////////////////////////
 
-`timescale 1ns/1ps
+`timescale 1ns/1ns
 
 module Mux4a1 (CLK, A, B, C, D, SEL, OUT);  
 
@@ -216,7 +216,7 @@ endmodule
 //  This module serves as a Mux (8 inputs, 1 output)
 //
 ///////////////////////////////////////////////////////////////////////
-`timescale 1ns/1ps
+`timescale 1ns/1ns
 
 module Mux8a1 (CLK, A, B, C, D, E, F, G, H, SEL, OUT);
 
@@ -251,7 +251,7 @@ endmodule
 
 //`include "queue/Reg8bits.v"
 
-`timescale 1ns/1ps
+`timescale 1ns/1ns
 module queue (CLK, RST, ENA, IN, OUT);
     
     input CLK, RST, ENA;
@@ -277,7 +277,7 @@ endmodule
 ///////////////////////////////////////////////////////////////////////
 
 
-`timescale 1ns/1ps
+`timescale 1ns/1ns
 module Reg8bits (CLK, RST, IN, OUT, WR_ENA);
 
     input CLK, RST, WR_ENA;
@@ -303,7 +303,7 @@ endmodule
 //
 ///////////////////////////////////////////////////////////////////////
 
-`timescale 1ns/1ps
+`timescale 1ns/1ns
 
 module Reg16bits (CLK, RST, IN, OUT, WR_ENA);
 
@@ -330,7 +330,7 @@ endmodule
 //
 ///////////////////////////////////////////////////////////////////////
 
-`timescale 1ns/1ps
+`timescale 1ns/1ns
 module RegistroIP (CLK, RST, IN, IP, WR_ENA, IP_SUM);
 
     input CLK, RST, WR_ENA, IP_SUM;
@@ -362,7 +362,7 @@ endmodule
 //`include "SEG_Bank/Reg16bits.v"
 //`include "SEG_Bank/RegistroIP.v"
 
-`timescale 1ns/1ps
+`timescale 1ns/1ns
 
 module SEG_Bank(CLK, RST, WR_ENA, SEL_SEG, DATA_REG, CS, SS, ES, DS, IP, IP_WR, IP_SUM);
     
