@@ -382,6 +382,7 @@ module SEG_Bank(CLK, RST, WR_ENA, SEL_SEG, DATA_REG, CS, SS, ES, DS, IP, IP_WR, 
                 3'b001 : ES = DATA_REG;
                 3'b010 : SS = DATA_REG;
                 3'b011 : DS = DATA_REG;
+                default: 16'h0000;
             endcase
         end
     end
