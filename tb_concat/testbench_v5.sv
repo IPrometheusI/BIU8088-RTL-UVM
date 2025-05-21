@@ -1,11 +1,18 @@
 `timescale 1ns/1ns
 `include "uvm_macros.svh"
 
-// 1) PACKAGE – tipos, transacción y covergroups
+//------------------------------------------------------------
+//  PACKAGE – tipos, transacción y grupos de cobertura
+//  Contiene la definición de la transacción (biu_txn_t)
+//  y la clase de cobertura funcional (cg_ops).
+//------------------------------------------------------------
 package biu_pkg;
    import uvm_pkg::*;
-   // ---- Transacción ----
-  // ------- paquete ------------------------------------------
+   //---------------------------------------------------------
+   //  TRANSACCIÓN – biu_txn_t
+   //  Estructura compacta que describe una operación del BIU
+   //  (Byte de datos, señales de control, registros, etc.).
+   //---------------------------------------------------------
   typedef struct packed {
      bit [7:0]  data_byte;
      bit        write_byte, read_byte;
@@ -17,7 +24,10 @@ package biu_pkg;
      bit [31:0] obs_inst;
   } biu_txn_t;
 
-   // ---- Cobertura funcional ----
+   //---------------------------------------------------------
+   //  cg_ops – Covergroup de operaciones y segmentos
+   //  Mide la distribución de combinaciones op × seg.
+   //---------------------------------------------------------
    class cg_ops;
       bit [2:0] op_cp;
       bit [1:0] seg_cp;
@@ -34,11 +44,15 @@ package biu_pkg;
    endclass
 endpackage
 
-// 2) IMPORTS
+//------------------------------------------------------------
+//  INTERFACE – BIU_if
+//  Declara tods los buses y señales que conectan al DUT.
+//  Incluye clocking blocks y modports para driver/monitor.
+//------------------------------------------------------------
+
 import uvm_pkg::*;
 import biu_pkg::*;
 
-// 3) INTERFACE 
 interface BIU_if (input bit CLK);
   // ── control de reset ──
   logic RST;
@@ -122,7 +136,9 @@ interface BIU_if (input bit CLK);
 endinterface
 
 
-// 4) AGENTES
+//------------------------------------------------------------
+//  GENERATOR – produce transacciones aleatorias
+//------------------------------------------------------------
 
 class generator extends uvm_component;
    uvm_blocking_put_port #(biu_txn_t) outbox;
@@ -164,7 +180,9 @@ endclass
      
 
 //------------------------------------------------------------
-//  DRIVER – versión corregida
+//  DRIVER – aplica las transacciones al DUT
+//  1) Toma biu_txn_t desde inbox.
+//  2) Manipula el interface para generar la estimulación.
 //------------------------------------------------------------
 class driver extends uvm_component;
    uvm_blocking_get_port #(biu_txn_t) inbox;
@@ -247,7 +265,9 @@ endclass
 
 
 //------------------------------------------------------------
-//  MONITOR – captura la actividad del BIU y envía biu_txn_t al scoreboard
+//  MONITOR – observa la actividad del DUT
+//  Convierte las señales vistas en el interface a una
+//  transacción biu_txn_t y la envía por analysis_port.
 //------------------------------------------------------------
 class monitor extends uvm_component;
    virtual BIU_if.mon             vif;
@@ -304,6 +324,9 @@ endclass
 
 //------------------------------------------------------------
 //  SCOREBOARD – compara lo observado con el modelo esperado
+//  • Mantiene un modelo de registros de segmento.
+//  • Calcula dirección/instrucción esperadas.
+//  • Informa discrepancias.
 //------------------------------------------------------------
 class scoreboard extends uvm_component;
    `uvm_component_utils(scoreboard)
@@ -417,6 +440,10 @@ class scoreboard extends uvm_component;
    endfunction
 endclass
      
+
+//------------------------------------------------------------
+//  COV_COLLECT – colección mínima de cobertura
+//------------------------------------------------------------
 class cov_collect extends uvm_component;
    uvm_analysis_imp #(biu_txn_t, cov_collect) in;
    `uvm_component_utils(cov_collect)
@@ -436,7 +463,10 @@ class cov_collect extends uvm_component;
 endclass
      
 
-// 5) ENV
+//------------------------------------------------------------
+//  ENV – agrupa generator, driver, monitor, scoreboard y
+//  conexiones TLM.  Configura virtual interfaces.
+//------------------------------------------------------------
 class env extends uvm_env;
    generator  gen;
    driver     drv;
@@ -470,7 +500,10 @@ class env extends uvm_env;
    endfunction
 endclass
      
-// Clase de test
+//------------------------------------------------------------
+//  TEST – biu_test
+//  Instancia el environment y muestra la topología UVM.
+//------------------------------------------------------------
 class biu_test extends uvm_test;
    env e;
    `uvm_component_utils(biu_test)
@@ -499,7 +532,12 @@ class biu_test extends uvm_test;
    endfunction
 endclass
 
-// 6) TOP + TEST
+//------------------------------------------------------------
+//  TOP MODULE – tb_top
+//  • Genera reloj y reset
+//  • Instancia el DUT y la interface
+//  • Lanza la prueba UVM
+//------------------------------------------------------------
 module tb_top;
   bit CLK = 0;
   always #5 CLK = ~CLK;
