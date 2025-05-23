@@ -5,7 +5,7 @@
 //  This module act as bridge between DUT and tester
 //
 ///////////////////////////////////////////////////////////////////////
-interface BIU_interface;
+
 
     /*
         logic     -> funciona como wire o reg pero tiene 4 estados
@@ -16,38 +16,43 @@ interface BIU_interface;
         long int  -> 64 bits
     */
 
-    //Definiciones de señales
-    logic CLK, RST;
-    
-    logic [7:0] BUS_IN, BUS_EX;
+    interface dut_if (
+    input  logic CLK,
+    input  logic RST
+);
+    // ――― Bus de datos ―――
+    logic [7:0] BUS_IN;
+    logic [7:0] BUS_EX;
+
+    // ――― Control de buffer ―――
     logic WR, RD;
     logic iWR, iRD;
 
-    logic [2:0] OP, SEL_Reg1, SEL_Reg2;
+    // ――― Control GEN_DIR ―――
+    logic [2:0] OP;
     logic [1:0] SEL_SEG;
-
-    //Registers
+    logic [2:0] SEL_Reg1, SEL_Reg2;
     logic [15:0] SP, BP, DI, SI, BX, Relativo;
-    logic [15:0] CS, ES, SS, DS, IP;
-    logic [31:0] INST;
 
+    // ――― SEG_Bank / Queue ―――
     logic WR_ENA, Q_ENA, IP_SUM;
     logic [15:0] DATA_REG;
 
-   logic [19:0] DIR;
+    // ――― Salidas del DUT ―――
+    logic [31:0] INST;
+    logic [19:0] DIR;
 
-   typedef enum bit[1:0] { mult_op = 2'b00, 
-                            divi_op = 2'b01, 
-                            no_op = 2'b10, 
-                            rst_op = 2'b11} operacion_t;
+    // Ejemplo de modport: el DUT **consume** todas las entradas
+    //   y produce las salidas.
+    modport dut_mp (
+        input  CLK, RST,
+               BUS_IN, BUS_EX, WR, RD, iWR, iRD,
+               OP, SEL_SEG, SEL_Reg1, SEL_Reg2,
+               SP, BP, DI, SI, BX, Relativo,
+               WR_ENA, Q_ENA, IP_SUM, DATA_REG,
+        output INST, DIR
+    );
 
-    //Declaración inicial de Reloj
-    initial begin 
-        CLK = 0;
-        forever begin
-            #10 CLK = ~CLK;
-        end
-    end
 endinterface
 
 

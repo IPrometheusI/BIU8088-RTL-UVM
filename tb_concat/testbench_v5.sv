@@ -166,6 +166,7 @@ class generator extends uvm_component;
             tx.write_byte dist { 1 := 60, 0 := 40 };
             tx.read_byte  dist { 1 := 30, 0 := 70 };
             !(tx.write_byte && tx.read_byte);
+            (tx.write_byte || tx.read_byte);
             tx.op       inside { [0:7] };
             tx.sel_seg  inside { [0:3] };
             tx.data_byte dist { [8'h00:8'hFF] := 100 };
@@ -299,6 +300,8 @@ class monitor extends uvm_component;
          else if (vif.Q_ENA) begin             // ciclo de lectura / fetch
             obs.read_byte  = 1;
             obs.data_byte  = vif.BUS_EX;
+           	$display("MONITOR: Q_ENA activo en ciclo %0t, capturando BUS_EX=%h", $time, vif.BUS_EX);
+      
          end
 
          // Capturar el resto de señales para el análisis
@@ -321,7 +324,6 @@ class monitor extends uvm_component;
    endtask
 endclass
 
-
 //------------------------------------------------------------
 //  SCOREBOARD – compara lo observado con el modelo esperado
 //  • Mantiene un modelo de registros de segmento.
@@ -338,11 +340,16 @@ class scoreboard extends uvm_component;
    bit [7:0] expected_queue [0:3];
    bit [15:0] seg_model [0:3];   // Modelo de registros de segmento CS, ES, SS, DS
 
+   // Pipeline para cola de instrucciones
+   bit shift_pending = 0;
+   bit [7:0] byte_delay;
+
    function new (string name, uvm_component parent);
       super.new(name, parent);
       in = new("in", this);          // ¡new() y no create()!
       // Inicializar modelo de segmentos en 0
       for(int i=0; i<4; i++) seg_model[i] = 16'h0;
+      for(int i=0; i<4; i++) expected_queue[i] = 8'h00;
    endfunction
 
    //----------------------------------------------------------------
@@ -358,13 +365,7 @@ class scoreboard extends uvm_component;
       int j;
 
       // ── 0) filtros rápidos ──────────────────────────────────────
-     
-      if (t.write_byte) seg_model[t.sel_seg] = t.data_reg;
-      // Actualizar modelo de registros de segmento en caso de escritura
-      //if (t.write_byte) seg_model[t.sel_seg] = {8'h00, t.data_byte};
-      // ignorar los dos primeros WRITE con INST=0 (ya lo teníamos)
       if (t.write_byte && t.obs_inst == 32'h0) return;
-      // NEW ─ ignorar READs cuyo INST observado es 0 (no comprobamos)
       if (t.read_byte  && t.obs_inst == 32'h0) return;
 
       trans_cnt++;
@@ -393,19 +394,22 @@ class scoreboard extends uvm_component;
          3'd5: op2 = sum3;
          default: op2 = 16'h0;
       endcase
+
       expected_dir = {seg_val,4'h0} + {4'h0,op2};
       actual_dir   = t.obs_dir;
 
-      // -------- 2) modelo de instrucción --------------------------
-      if (t.read_byte) begin
+      // -------- 2) modelo de instrucción con pipeline ------------
+      if (shift_pending) begin
          for (j = 3; j > 0; j--)
             expected_queue[j] = expected_queue[j-1];
-         expected_queue[0] = t.data_byte;
+         expected_queue[0] = byte_delay;
+         shift_pending = 0;
       end
-      expected_inst = {expected_queue[3],
-                       expected_queue[2],
-                       expected_queue[1],
-                       expected_queue[0]};
+      if (t.read_byte) begin
+         byte_delay = t.data_byte;
+         shift_pending = 1;
+      end
+      expected_inst = {expected_queue[3], expected_queue[2], expected_queue[1], expected_queue[0]};
       actual_inst   = t.obs_inst;
 
       // -------- 3) comprobaciones de resultados -------------------
@@ -437,6 +441,11 @@ class scoreboard extends uvm_component;
                              actual_inst, inst_match?"OK":"MAL"),
                    UVM_LOW)
       end
+      // -------- 5) Actualización de registros de segmento ---------
+      
+      if (t.write_byte)
+         seg_model[t.sel_seg] = t.data_reg;
+  
    endfunction
 endclass
      
