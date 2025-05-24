@@ -22,6 +22,7 @@ package biu_pkg;
      bit [15:0] data_reg;          // 16-bits completos
      bit [19:0] obs_dir;
      bit [31:0] obs_inst;
+     bit [15:0] ip;
   } biu_txn_t;
 
    //---------------------------------------------------------
@@ -291,7 +292,7 @@ class monitor extends uvm_component;
          @(posedge vif.CLK);
          // limpiar campos de transacción observada
          obs = '0;
-
+         $display("data reg :%h", vif.DATA_REG );
          if (vif.WR_ENA) begin                 // ciclo de escritura de segmento
             obs.write_byte = 1;
             obs.data_byte  = vif.BUS_IN;       // byte bajo
@@ -300,8 +301,8 @@ class monitor extends uvm_component;
          else if (vif.Q_ENA) begin             // ciclo de lectura / fetch
             obs.read_byte  = 1;
             obs.data_byte  = vif.BUS_EX;
-           	$display("MONITOR: Q_ENA activo en ciclo %0t, capturando BUS_EX=%h", $time, vif.BUS_EX);
-      
+           	$display("MONITOR: Q_ENA activo en ciclo %0t, capturando BUS_EX=%h", $time, vif.BUS_EX,vif.IP_SUM);
+            
          end
 
          // Capturar el resto de señales para el análisis
@@ -317,7 +318,7 @@ class monitor extends uvm_component;
          obs.bx       = vif.BX;
          obs.obs_dir  = vif.DIR;
          obs.obs_inst = vif.INST;
-
+         obs.ip       = vif.IP_SUM;
          // enviar la transacción observada al scoreboard
          ap.write(obs);
       end
@@ -387,7 +388,7 @@ class scoreboard extends uvm_component;
       sum3 = sum2 + t.offset;
       unique case (t.op)
          3'd0: op2 = t.offset;
-         3'd1: op2 = 16'h0;
+         3'd1: op2 = t.ip;
          3'd2: op2 = reg1_val;
          3'd3: op2 = sum1;
          3'd4: op2 = sum2;
