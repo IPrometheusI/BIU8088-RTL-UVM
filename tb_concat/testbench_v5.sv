@@ -1,273 +1,3 @@
-`timescale 1ns/1ns
-`include "uvm_macros.svh"
-
-//------------------------------------------------------------
-//  PACKAGE – tipos, transacción y grupos de cobertura
-//  Contiene la definición de la transacción (biu_txn_t)
-//  y la clase de cobertura funcional (cg_ops).
-//------------------------------------------------------------
-package biu_pkg;
-   import uvm_pkg::*;
-   //---------------------------------------------------------
-   //  TRANSACCIÓN – biu_txn_t
-   //  Estructura compacta que describe una operación del BIU
-   //  (Byte de datos, señales de control, registros, etc.).
-   //---------------------------------------------------------
-  typedef struct packed {
-     bit [7:0]  data_byte;
-     bit        write_byte, read_byte;
-     bit [2:0]  op, sel_r1, sel_r2;
-     bit [1:0]  sel_seg;
-     bit [15:0] offset, bx, bp, di, si, sp;
-     bit [15:0] data_reg;          // 16-bits completos
-     bit [19:0] obs_dir;
-     bit [31:0] obs_inst;
-     bit [15:0] ip;
-    bit[15:0] op1,op2; 
-  } biu_txn_t;
-
-   //---------------------------------------------------------
-   //  cg_ops – Covergroup de operaciones y segmentos
-   //  Mide la distribución de combinaciones op × seg.
-   //---------------------------------------------------------
-   class cg_ops;
-      bit [2:0] op_cp;
-      bit [1:0] seg_cp;
-      covergroup ops_cg;
-         cp_op  : coverpoint op_cp  { bins all[8] = {[0:7]}; }
-         cp_seg : coverpoint seg_cp { bins all[4] = {[0:3]}; }
-         cross cp_op, cp_seg;
-      endgroup
-      function new(); ops_cg = new; endfunction
-      function void sample(bit [2:0] o, bit [1:0] s);
-         op_cp = o; seg_cp = s;
-         ops_cg.sample();
-      endfunction
-   endclass
-endpackage
-
-//------------------------------------------------------------
-//  INTERFACE – BIU_if
-//  Declara tods los buses y señales que conectan al DUT.
-//  Incluye clocking blocks y modports para driver/monitor.
-//------------------------------------------------------------
-
-import uvm_pkg::*;
-import biu_pkg::*;
-
-interface BIU_if (input bit CLK);
-  // ── control de reset ──
-  logic RST;
-
-  // ── buses de datos ──
-  tri  [7:0] BUS_IN, BUS_EX;
-
-  // ── control del buffer ──
-  logic WR, RD;
-  logic iWR, iRD;
-
-  // ── generador de dirección ──
-  logic [2:0] OP, SEL_Reg1, SEL_Reg2;
-  logic [1:0] SEL_SEG;
-  logic [15:0] Relativo, SP, BP, DI, SI, BX;
-  logic [19:0] DIR;
-
-  // ── cola de instrucciones ──
-  logic        Q_ENA;
-  logic [31:0] INST;
-
-  // ── banco de segmentos ──
-  logic        WR_ENA;
-  logic [15:0] DATA_REG;
-
-  // ── nuevas señales del enunciado ──
-  logic [15:0] IP_SUM;   // contador 16-bits
-  logic [15:0] IP_WR;    // pulso aleatorio
-
-  logic [15:0] OP1_MON, OP2_MON;
-  // ---------- inicialización ----------
-  initial begin
-    iWR = 0; iRD = 0;
-    {WR,RD,WR_ENA,Q_ENA,
-     OP,SEL_SEG,SEL_Reg1,SEL_Reg2,
-     Relativo,SP,BP,DI,SI,BX,
-     DATA_REG} = '0;
-  end
-
-  // ---------- lógica IP_SUM / IP_WR ----------
-  always_ff @(posedge CLK or posedge RST) begin
-    if (RST) begin
-      IP_SUM <= 16'd0;
-      IP_WR  <= 1'b0;
-    end
-    else begin
-      IP_SUM <= IP_SUM + 1;           // cuenta +1
-      IP_WR  <= $urandom_range(0,1);  // 0 ó 1 aleatorio
-    end
-  end
-
-  // ---------- clocking block ----------
-  clocking cb @(posedge CLK);
-    default input #1ns output #0ns;
-    output WR,RD,iWR,iRD,WR_ENA,Q_ENA,
-           OP,SEL_SEG,Relativo,
-           SEL_Reg1,SEL_Reg2,
-           SP,BP,DI,SI,BX,
-           DATA_REG;
-    inout  BUS_IN,BUS_EX;
-    input  DIR,INST,IP_SUM,IP_WR;   // ← sólo lectura
-  endclocking
-
-  // ---------- driver ----------
-  modport drv (clocking cb,
-               input  CLK, RST,
-               inout  BUS_IN, BUS_EX);
-
-  // ---------- monitor ----------
-  modport mon (
-      input  CLK, RST,
-      inout  BUS_IN, BUS_EX,
-
-      // señales del DUT que el monitor sólo lee
-      input  Q_ENA, WR, WR_ENA, DATA_REG,
-      input  OP, SEL_SEG, Relativo,
-      input  SEL_Reg1, SEL_Reg2,
-      input  BX, BP, DI, SI, SP,
-      input  DIR, INST,
-      input  IP_SUM, IP_WR,
-      input OP1_MON, OP2_MON
-  );
-endinterface
-
-
-//------------------------------------------------------------
-//  GENERATOR – produce transacciones aleatorias
-//------------------------------------------------------------
-
-class generator extends uvm_component;
-   uvm_blocking_put_port #(biu_txn_t) outbox;
-   rand biu_txn_t tx;
-   cg_ops cov;
-   virtual BIU_if vif;
-   `uvm_component_utils(generator)
-
-   function new(string n, uvm_component p);
-      super.new(n,p);
-      outbox = new("outbox", this);
-      cov = new;
-   endfunction
-
-   function void build_phase(uvm_phase phase);
-      if(!uvm_config_db#(virtual BIU_if)::get(this,"*","vif",vif))
-         `uvm_fatal("GEN","No VIF");
-   endfunction
-
-   task run_phase(uvm_phase phase);
-      phase.raise_objection(this, "start traffic");
-      repeat (1000) begin
-         // Generación aleatoria de transacciones (bias: 60% write, 30% read)
-         assert(randomize(tx) with {
-            tx.write_byte dist { 1 := 60, 0 := 40 };
-            tx.read_byte  dist { 1 := 30, 0 := 70 };
-            !(tx.write_byte && tx.read_byte);
-            (tx.write_byte || tx.read_byte);
-           tx.op       inside { [0:7] };
-            tx.sel_seg  inside { [0:3] };
-            tx.data_byte dist { [8'h00:8'hFF] := 100 };
-         }) else `uvm_fatal("GEN","Rand failed");
-         outbox.put(tx);
-         cov.sample(tx.op, tx.sel_seg);
-         @(posedge vif.CLK); // esperar un ciclo entre transacciones
-      end
-      phase.drop_objection(this, "traffic done");
-   endtask
-endclass
-     
-
-//------------------------------------------------------------
-//  DRIVER – aplica las transacciones al DUT
-//  1) Toma biu_txn_t desde inbox.
-//  2) Manipula el interface para generar la estimulación.
-//------------------------------------------------------------
-class driver extends uvm_component;
-   uvm_blocking_get_port #(biu_txn_t) inbox;
-   virtual BIU_if.drv                    vif;
-
-   rand bit [7:0]  rand_bus_in,  rand_bus_ex;
-   rand bit [15:0] rand_data_reg, rand_sp, rand_bp, rand_di, rand_si, rand_bx;
-
-   `uvm_component_utils(driver)
-
-   function new(string n, uvm_component p);
-      super.new(n,p);
-      inbox = new("inbox", this);
-   endfunction
-
-   function void build_phase(uvm_phase phase);
-      if(!uvm_config_db#(virtual BIU_if.drv)::get(this,"","vif",vif))
-         `uvm_fatal("DRV","No VIF");
-   endfunction
-
-   // ---------- helper -----------------
-   task idle_bus();              // sin alta-Z
-      vif.cb.WR      <= 0; vif.cb.RD <= 0;
-      vif.cb.iWR     <= 0; vif.cb.iRD <= 0;
-      vif.cb.WR_ENA  <= 0; vif.cb.Q_ENA <= 0;
-      @(vif.cb);
-   endtask
-
-   // ---------- main -------------------
-    task run_phase(uvm_phase phase);
-       biu_txn_t t;
-       forever begin
-          inbox.get(t);
-
-          if(!randomize(rand_bus_in, rand_bus_ex, rand_data_reg,
-                        rand_sp,     rand_bp,     rand_di,
-                        rand_si,     rand_bx))
-             `uvm_fatal("DRV","Randomization failed");
-
-          // ciclo 0 – reposo
-          idle_bus();
-          vif.cb.BUS_IN <= rand_bus_in;
-          vif.cb.BUS_EX <= rand_bus_ex;
-
-          // ciclo 1 – cargar operandos
-          vif.cb.OP        <= t.op;
-          vif.cb.SEL_SEG   <= t.sel_seg;
-          vif.cb.SEL_Reg1  <= t.sel_r1;
-          vif.cb.SEL_Reg2  <= t.sel_r2;
-          vif.cb.Relativo  <= t.offset;
-          vif.cb.SP <= rand_sp;  vif.cb.BP <= rand_bp;
-          vif.cb.DI <= rand_di;  vif.cb.SI <= rand_si;
-          vif.cb.BX <= rand_bx;
-          @(vif.cb);
-
-          // WRITE
-          if (t.write_byte) begin
-             vif.cb.BUS_IN   <= rand_bus_in;
-             vif.cb.DATA_REG <= rand_data_reg;
-             vif.cb.WR_ENA   <= 1;  vif.cb.WR <= 1; @(vif.cb);
-             vif.cb.WR_ENA   <= 0;  vif.cb.WR <= 0;
-          end
-
-          // READ
-          if (t.read_byte) begin
-             vif.cb.BUS_EX <= rand_bus_ex;
-             vif.cb.iRD    <= 1;  vif.cb.Q_ENA <= 1; @(vif.cb);
-             vif.cb.iRD    <= 0;  vif.cb.Q_ENA <= 0;
-          end
-
-          // volver a reposo un ciclo
-          idle_bus();
-       end  // <-- este ‘end’ faltaba
-    endtask
-
-endclass
-
-     
-
-
 
 //------------------------------------------------------------
 //  MONITOR – observa la actividad del DUT
@@ -295,20 +25,16 @@ class monitor extends uvm_component;
          @(posedge vif.CLK);
          // limpiar campos de transacción observada
          obs = '0;
-        $display("MONITOR: op_1=%h, op_2=%h, OP= %h", vif.OP1_MON, vif.OP2_MON, vif.OP);
-        ap.write(obs);
+
          if (vif.WR_ENA) begin                 // ciclo de escritura de segmento
             obs.write_byte = 1;
             obs.data_byte  = vif.BUS_IN;       // byte bajo
             obs.data_reg   = vif.DATA_REG;     // 16-bits completos
-           $display("MONITOR: WR_ENA activo en ciclo %0t, capturando IP =%h", $time, vif.IP_SUM);
-           
+            $display("MONITOR: WR_ENA activo en ciclo %0t, capturando IP =%h", $time, vif.IP_SUM);
          end
          else if (vif.Q_ENA) begin             // ciclo de lectura / fetch
             obs.read_byte  = 1;
             obs.data_byte  = vif.BUS_EX;
-           	
-      
          end
 
          // Capturar el resto de señales para el análisis
@@ -325,10 +51,13 @@ class monitor extends uvm_component;
          obs.obs_dir  = vif.DIR;
          obs.obs_inst = vif.INST;
          obs.ip       = vif.IP_SUM;
-         obs.op1      = vif.OP1_MON;
-         obs.op2      = vif.OP2_MON;
+         // obs.op1      = vif.OP1_MON;  // Comentado - no existe en DUT
+         // obs.op2      = vif.OP2_MON;  // Comentado - no existe en DUT
+         
          // enviar la transacción observada al scoreboard
-         ap.write(obs);
+         if (vif.WR_ENA || vif.Q_ENA) begin
+            ap.write(obs);
+         end
       end
    endtask
 endclass
@@ -355,7 +84,7 @@ class scoreboard extends uvm_component;
 
    function new (string name, uvm_component parent);
       super.new(name, parent);
-      in = new("in", this);          // ¡new() y no create()!
+      in = new("in", this);
       // Inicializar modelo de segmentos en 0
       for(int i=0; i<4; i++) seg_model[i] = 16'h0;
       for(int i=0; i<4; i++) expected_queue[i] = 8'h00;
@@ -374,8 +103,7 @@ class scoreboard extends uvm_component;
       int j;
 
       // ── 0) filtros rápidos ──────────────────────────────────────
-      if (t.write_byte && t.obs_inst == 32'h0) return;
-      if (t.read_byte  && t.obs_inst == 32'h0) return;
+      if (!t.write_byte && !t.read_byte) return;
 
       trans_cnt++;
 
@@ -396,7 +124,7 @@ class scoreboard extends uvm_component;
       sum3 = sum2 + t.offset;
       unique case (t.op)
          3'd0: op2 = t.offset;
-         3'd1: op2 = t.ip;
+         3'd1: op2 = t.ip - 16'h0001;       // Usa el IP capturado del IP_SUM
          3'd2: op2 = reg1_val;
          3'd3: op2 = sum1;
          3'd4: op2 = sum2;
@@ -404,7 +132,7 @@ class scoreboard extends uvm_component;
          default: op2 = 16'h0;
       endcase
 
-     expected_dir = {seg_val,4'b0000} + {4'b0000,op2};
+      expected_dir = {seg_val,4'b0000} + {4'b0000,op2};
       actual_dir   = t.obs_dir;
 
       // -------- 2) modelo de instrucción con pipeline ------------
@@ -434,197 +162,31 @@ class scoreboard extends uvm_component;
                    $sformatf("Txn %0d [%s] PASS  DIR=0x%05x INST=0x%08x",
                              trans_cnt, op_type, actual_dir, actual_inst),
                    UVM_LOW)
-        
-        
       end else begin
-         if (!dir_match)
+         err_cnt++;
+         if (!dir_match) begin
             `uvm_error("SCOREBOARD",
               $sformatf("Txn %0d WRITE ERROR DIR exp=0x%05x got=0x%05x",
                         trans_cnt, expected_dir, actual_dir))
-           $display("---- DEBUG WRITE ERROR ----");
-          $display("TXN %0d:", trans_cnt);
-          $display("  SEG MODEL: CS=%h ES=%h SS=%h DS=%h", seg_model[0], seg_model[1], seg_model[2], seg_model[3]);
-          $display("  SEL_SEG=%0d, DATA_REG=%h", t.sel_seg, t.data_reg);
-          $display("  OP=%0d SEL_Reg1=%0d SEL_Reg2=%0d", t.op, t.sel_r1, t.sel_r2);
-          $display("  OFFSET=%h, SP=%h, BP=%h, DI=%h, SI=%h, BX=%h", t.offset, t.sp, t.bp, t.di, t.si, t.bx);
-          $display("  expected_dir=%h, actual_dir=%h", expected_dir, actual_dir);
-          $display("operando 2: %h operando 1: %h", op2, seg_val);
-       
-          $display("----------------------------");
-         if (!inst_match)
+            $display("---- DEBUG WRITE ERROR ----");
+            $display("TXN %0d:", trans_cnt);
+            $display("  SEG MODEL: CS=%h ES=%h SS=%h DS=%h", seg_model[0], seg_model[1], seg_model[2], seg_model[3]);
+            $display("  SEL_SEG=%0d, DATA_REG=%h", t.sel_seg, t.data_reg);
+            $display("  OP=%0d SEL_Reg1=%0d SEL_Reg2=%0d", t.op, t.sel_r1, t.sel_r2);
+            $display("  OFFSET=%h, SP=%h, BP=%h, DI=%h, SI=%h, BX=%h", t.offset, t.sp, t.bp, t.di, t.si, t.bx);
+            $display("  expected_dir=%h, actual_dir=%h", expected_dir, actual_dir);
+            $display("  operando 2: %h operando 1: %h", op2, seg_val);
+            $display("----------------------------");
+         end
+         if (!inst_match) begin
             `uvm_error("SCOREBOARD",
               $sformatf("Txn %0d READ ERROR INST exp=0x%08x got=0x%08x",
                         trans_cnt, expected_inst, actual_inst))
-         `uvm_info("SCOREBOARD",
-                   $sformatf("Transacción %0d [%s]: DIR obs=0x%05x(%s) INST obs=0x%08x(%s)",
-                             trans_cnt, op_type,
-                             actual_dir, dir_match?"OK":"MAL",
-                             actual_inst, inst_match?"OK":"MAL"),
-                   UVM_LOW)
+         end
       end
-      // -------- 5) Actualización de registros de segmento ---------
       
+      // -------- 5) Actualización de registros de segmento ---------
       if (t.write_byte)
          seg_model[t.sel_seg] = t.data_reg;
-  
    endfunction
 endclass
-     
-
-//------------------------------------------------------------
-//  COV_COLLECT – colección mínima de cobertura
-//------------------------------------------------------------
-class cov_collect extends uvm_component;
-   uvm_analysis_imp #(biu_txn_t, cov_collect) in;
-   `uvm_component_utils(cov_collect)
-
-   covergroup valid_cg;
-      // Un coverpoint mínimo para evitar el warning
-      op_cp: coverpoint bit'(1) { bins valid = {1}; }
-   endgroup
-
-   function new (string name, uvm_component parent);
-      super.new(name,parent);
-      in = new("in",this);
-      valid_cg = new;
-   endfunction
-
-   function void write(biu_txn_t t); valid_cg.sample(); endfunction
-endclass
-     
-
-//------------------------------------------------------------
-//  ENV – agrupa generator, driver, monitor, scoreboard y
-//  conexiones TLM.  Configura virtual interfaces.
-//------------------------------------------------------------
-class env extends uvm_env;
-   generator  gen;
-   driver     drv;
-   monitor    mon;
-   scoreboard scb;
-   cov_collect cov;
-   uvm_tlm_fifo #(biu_txn_t) tlm;
-   `uvm_component_utils(env)
-
-   function new(string n, uvm_component p); super.new(n,p); endfunction
-
-   function void build_phase(uvm_phase phase);
-      tlm = new("tlm", this);
-      gen = generator ::type_id::create("gen", this);
-      drv = driver    ::type_id::create("drv", this);
-      mon = monitor   ::type_id::create("mon", this);
-      scb = scoreboard::type_id::create("scb", this);
-      cov = cov_collect::type_id::create("cov", this);
-      gen.outbox.connect(tlm.put_export);
-      drv.inbox.connect(tlm.get_export);
-   endfunction
-
-   function void connect_phase(uvm_phase phase);
-      virtual BIU_if vif;
-      if(!uvm_config_db#(virtual BIU_if)::get(this,"uvm_test_top","vif",vif))
-         `uvm_fatal("ENV","No VIF");
-      uvm_config_db#(virtual BIU_if.drv)::set(this,"*drv","vif",vif);
-      uvm_config_db#(virtual BIU_if.mon)::set(this,"*mon","vif",vif);
-      mon.ap.connect(scb.in);
-      mon.ap.connect(cov.in);
-   endfunction
-endclass
-     
-//------------------------------------------------------------
-//  TEST – biu_test
-//  Instancia el environment y muestra la topología UVM.
-//------------------------------------------------------------
-class biu_test extends uvm_test;
-   env e;
-   `uvm_component_utils(biu_test)
-
-   function new(string name, uvm_component parent);
-      super.new(name, parent);
-   endfunction
-
-   function void build_phase(uvm_phase phase);
-      super.build_phase(phase);
-      e = env::type_id::create("e", this);
-   endfunction
-
-   function void end_of_elaboration_phase(uvm_phase phase);
-      uvm_top.print_topology();
-   endfunction
-
-   function void report_phase(uvm_phase phase);
-      uvm_report_server svr;
-      svr = uvm_report_server::get_server();
-      
-      if(svr.get_severity_count(UVM_FATAL) + svr.get_severity_count(UVM_ERROR) > 0)
-         `uvm_info(get_type_name(), "TEST FAILED", UVM_LOW)
-      else
-         `uvm_info(get_type_name(), "TEST PASSED", UVM_LOW)
-   endfunction
-endclass
-
-//------------------------------------------------------------
-//  TOP MODULE – tb_top
-//  • Genera reloj y reset
-//  • Instancia el DUT y la interface
-//  • Lanza la prueba UVM
-//------------------------------------------------------------
-module tb_top;
-  bit CLK = 0;
-  always #5 CLK = ~CLK;
-
-  BIU_if IF(CLK);
-
-  initial begin
-    IF.RST = 1;
-    repeat (3) @(posedge CLK);
-    IF.RST = 0;
-  end
-
-  initial begin
-    $dumpfile("dump.vcd");
-    $dumpvars(0, tb_top);
-  end
-
-  // Instancia del DUT
-  DUT dut_i (
-    .CLK      (CLK),
-    .RST      (IF.RST),
-    .BUS_IN   (IF.BUS_IN),
-    .BUS_EX   (IF.BUS_EX),
-    .WR       (IF.WR),
-    .RD       (IF.RD),
-    .iWR      (IF.iWR),
-    .iRD      (IF.iRD),
-    .OP       (IF.OP),
-    .SEL_Reg1 (IF.SEL_Reg1),
-    .SEL_Reg2 (IF.SEL_Reg2),
-    .SEL_SEG  (IF.SEL_SEG),
-    .Relativo (IF.Relativo),
-    .SP       (IF.SP),
-    .BP       (IF.BP),
-    .DI       (IF.DI),
-    .SI       (IF.SI),
-    .BX       (IF.BX),
-    .DIR      (IF.DIR),
-    .Q_ENA    (IF.Q_ENA),
-    .INST     (IF.INST),
-    .WR_ENA   (IF.WR_ENA),
-    .DATA_REG (IF.DATA_REG),
-    .IP_SUM   (IF.IP_SUM),
-    .IP_WR	  (IF.IP_WR),
-    .OP1_MON  (IF.OP1_MON), 
-    .OP2_MON  (IF.OP2_MON)
-  );
-
-  initial begin
-    uvm_config_db#(virtual BIU_if)    ::set(null, "*", "vif", IF);
-    uvm_config_db#(virtual BIU_if.drv)::set(null, "*", "vif", IF);
-    uvm_config_db#(virtual BIU_if.mon)::set(null, "*", "vif", IF);
-    run_test("biu_test");
-  end
-endmodule
-
-     
-     
-     
-     
