@@ -28,7 +28,7 @@
 
   <rect class="bg" x="0" y="0" width="1180" height="620"/>
   <text class="title" x="40" y="54">BIU 8088 simplificado</text>
-  <text class="subtitle" x="40" y="82">Flujo activo implementado en DUT.v: solicitud interna, FSM T1-T4/Tw y bus externo multiplexado.</text>
+  <text class="subtitle" x="40" y="82">Flujo activo implementado en rtl/DUT.v: solicitud interna, FSM T1-T4/Tw y bus externo multiplexado.</text>
 
   <rect class="box-blue" x="50" y="170" width="250" height="190"/>
   <text class="label" x="78" y="205">Interfaz interna</text>
@@ -39,7 +39,7 @@
   <text class="text" x="78" y="341">write_data[7:0]</text>
 
   <rect class="box" x="390" y="126" width="350" height="332"/>
-  <text class="label" x="426" y="162">DUT.v - Controlador BIU</text>
+  <text class="label" x="426" y="162">rtl/DUT.v - Controlador BIU</text>
   <rect class="box-green" x="430" y="194" width="270" height="80"/>
   <text class="label" x="456" y="224">FSM de bus</text>
   <text class="text" x="456" y="249">IDLE, T1, T2, T3, Tw, T4, HOLD</text>

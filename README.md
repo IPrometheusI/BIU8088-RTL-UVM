@@ -1,10 +1,10 @@
 # Verificacion funcional: BIU 8088
 
-Este proyecto implementa y verifica un modulo de interfaz de bus inspirado en el Intel 8088. La referencia principal usada para el comportamiento del bus es `Investigacion/8088.PDF`, especialmente las secciones de descripcion de pines, organizacion de memoria y temporizacion de bus en modo minimo.
+Este proyecto implementa y verifica un modulo de interfaz de bus inspirado en el Intel 8088. La referencia principal usada para el comportamiento del bus es `docs/reference/8088.PDF`, especialmente las secciones de descripcion de pines, organizacion de memoria y temporizacion de bus en modo minimo.
 
 ## Alcance actual
 
-El `DUT.v` activo modela un BIU minimo a nivel de ciclo:
+El `rtl/DUT.v` activo modela un BIU minimo a nivel de ciclo:
 
 - Bus AD7..AD0 multiplexado como direccion baja en T1 y datos en T2/T3/Tw/T4.
 - `A_high` para A15..A8 durante el ciclo.
@@ -75,7 +75,7 @@ El diseno no implementa aun una CPU completa, decodificacion de instrucciones ni
 
 ## Simulacion
 
-El flujo activo no usa UVM; es un testbench autochecking en `testbench/tb_top.sv`.
+El flujo activo no usa UVM; es un testbench autochecking en `tb/autocheck/tb_top.sv`.
 
 Con Icarus Verilog:
 
@@ -86,7 +86,7 @@ make sim
 Comando equivalente:
 
 ```sh
-iverilog -g2012 -Wall -o build/biu_8088_tb.vvp DUT.v testbench/tb_top.sv
+iverilog -g2012 -Wall -o build/biu_8088_tb.vvp rtl/DUT.v tb/autocheck/tb_top.sv
 vvp build/biu_8088_tb.vvp
 ```
 
@@ -100,13 +100,15 @@ El testbench cubre:
 
 ## Estructura del repositorio
 
-- `DUT.v`: BIU activo y punto de entrada del diseno.
-- `testbench/tb_top.sv`: banco autochecking activo.
+- `rtl/DUT.v`: BIU activo y punto de entrada del diseno.
+- `tb/autocheck/tb_top.sv`: banco autochecking activo.
 - `Makefile`: flujo de simulacion local.
 - `docs/images/`: diagramas SVG generados para documentar arquitectura, FSM y temporizacion.
-- `GEN_DIR/`, `SEG_Bank/`, `buffer/`, `queue/`: bloques heredados corregidos parcialmente y conservados como referencia para futuras integraciones.
-- `rtl_concat/` y `tb_concat/`: snapshots historicos concatenados; no son el flujo activo actual.
-- `Investigacion/8088.PDF`: hoja de datos base del Intel 8088.
+- `rtl/legacy/GEN_DIR/`, `rtl/legacy/SEG_Bank/`, `rtl/legacy/buffer/`, `rtl/legacy/queue/`: bloques heredados corregidos parcialmente y conservados como referencia para futuras integraciones.
+- `tb/legacy_uvm/`: ambiente UVM heredado; no coincide con los puertos actuales del DUT.
+- `archive/rtl_concat/` y `archive/tb_concat/`: snapshots historicos concatenados; no son el flujo activo actual.
+- `archive/interface/`: interfaz SystemVerilog historica.
+- `docs/reference/8088.PDF`: hoja de datos base del Intel 8088.
 
 ## Limitaciones pendientes
 

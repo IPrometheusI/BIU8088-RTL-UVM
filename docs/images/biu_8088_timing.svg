@@ -84,5 +84,5 @@
     <text class="small" x="722" y="570">cierre</text>
   </g>
 
-  <text class="note" x="40" y="690">Diagrama conceptual: no representa retardos electricos subciclo; resume el comportamiento verificado por testbench/tb_top.sv.</text>
+  <text class="note" x="40" y="690">Diagrama conceptual: no representa retardos electricos subciclo; resume el comportamiento verificado por tb/autocheck/tb_top.sv.</text>
 </svg>

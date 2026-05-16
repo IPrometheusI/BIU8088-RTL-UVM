@@ -6,7 +6,7 @@ BUILD_DIR ?= build
 
 sim:
 	mkdir -p $(BUILD_DIR)
-	$(SIM) -g2012 -Wall -o $(BUILD_DIR)/biu_8088_tb.vvp DUT.v testbench/tb_top.sv
+	$(SIM) -g2012 -Wall -o $(BUILD_DIR)/biu_8088_tb.vvp rtl/DUT.v tb/autocheck/tb_top.sv
 	$(RUN) $(BUILD_DIR)/biu_8088_tb.vvp
 
 clean:
