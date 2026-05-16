@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="640" viewBox="0 0 1180 640" role="img" aria-labelledby="title desc">
+  <title id="title">FSM del ciclo de bus del BIU 8088</title>
+  <desc id="desc">Maquina de estados del BIU con transiciones IDLE, T1, T2, T3, Tw, T4 y HOLD. READY bajo mantiene Tw y HOLD se concede desde IDLE o despues de T4.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="8" refX="11" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L12,4 L0,8 Z" fill="#1d4ed8"/>
+    </marker>
+    <style>
+      .bg { fill: #f8fafc; }
+      .title { font: 700 28px Arial, Helvetica, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 16px Arial, Helvetica, sans-serif; fill: #475569; }
+      .state { fill: #ffffff; stroke: #334155; stroke-width: 2.2; }
+      .state-main { fill: #eff6ff; stroke: #2563eb; stroke-width: 2.4; }
+      .state-wait { fill: #fff7ed; stroke: #ea580c; stroke-width: 2.4; }
+      .state-hold { fill: #ecfdf5; stroke: #059669; stroke-width: 2.4; }
+      .label { font: 700 18px Arial, Helvetica, sans-serif; fill: #111827; text-anchor: middle; }
+      .desc { font: 400 13px Arial, Helvetica, sans-serif; fill: #475569; text-anchor: middle; }
+      .edge { stroke: #1d4ed8; stroke-width: 2.6; fill: none; marker-end: url(#arrow); }
+      .edge2 { stroke: #64748b; stroke-width: 2.2; fill: none; marker-end: url(#arrow); }
+      .edge-label { font: 700 13px Arial, Helvetica, sans-serif; fill: #1e293b; }
+      .note { font: 400 14px Arial, Helvetica, sans-serif; fill: #334155; }
+      .note-title { font: 700 15px Arial, Helvetica, sans-serif; fill: #0f172a; }
+    </style>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1180" height="640"/>
+  <text class="title" x="40" y="54">FSM del BIU</text>
+  <text class="subtitle" x="40" y="82">Secuencia de bus minimo basada en T1, T2, T3, Tw y T4.</text>
+
+  <g transform="translate(0,8)">
+    <rect class="state" x="74" y="250" width="150" height="86" rx="8"/>
+    <text class="label" x="149" y="286">IDLE</text>
+    <text class="desc" x="149" y="313">espera req</text>
+
+    <rect class="state-main" x="302" y="250" width="150" height="86" rx="8"/>
+    <text class="label" x="377" y="286">T1</text>
+    <text class="desc" x="377" y="313">direccion + ALE</text>
+
+    <rect class="state-main" x="530" y="250" width="150" height="86" rx="8"/>
+    <text class="label" x="605" y="286">T2</text>
+    <text class="desc" x="605" y="313">activa strobe</text>
+
+    <rect class="state-main" x="758" y="250" width="150" height="86" rx="8"/>
+    <text class="label" x="833" y="286">T3</text>
+    <text class="desc" x="833" y="313">evalua READY</text>
+
+    <rect class="state-main" x="986" y="250" width="150" height="86" rx="8"/>
+    <text class="label" x="1061" y="286">T4</text>
+    <text class="desc" x="1061" y="313">done + cierre</text>
+
+    <rect class="state-wait" x="758" y="424" width="150" height="86" rx="8"/>
+    <text class="label" x="833" y="460">Tw</text>
+    <text class="desc" x="833" y="487">espera READY</text>
+
+    <rect class="state-hold" x="486" y="90" width="190" height="90" rx="8"/>
+    <text class="label" x="581" y="126">HOLD</text>
+    <text class="desc" x="581" y="153">bus liberado, HLDA=1</text>
+
+    <path class="edge" d="M224 293 H298"/>
+    <text class="edge-label" x="242" y="276">req</text>
+
+    <path class="edge" d="M452 293 H526"/>
+    <path class="edge" d="M680 293 H754"/>
+    <path class="edge" d="M908 293 H982"/>
+    <text class="edge-label" x="915" y="276">READY=1</text>
+
+    <path class="edge" d="M833 336 V420"/>
+    <text class="edge-label" x="846" y="386">READY=0</text>
+
+    <path class="edge" d="M908 467 C988 452, 1046 402, 1061 340"/>
+    <text class="edge-label" x="986" y="452">READY=1</text>
+
+    <path class="edge" d="M758 467 C710 512, 710 554, 833 554 C956 554, 956 510, 908 467"/>
+    <text class="edge-label" x="804" y="579">READY=0</text>
+
+    <path class="edge" d="M1061 250 C1042 144, 824 120, 680 135"/>
+    <text class="edge-label" x="906" y="132">HOLD despues de T4</text>
+
+    <path class="edge" d="M149 250 C174 126, 332 114, 482 135"/>
+    <text class="edge-label" x="232" y="132">HOLD desde IDLE</text>
+
+    <path class="edge2" d="M486 156 C316 192, 222 220, 159 250"/>
+    <text class="edge-label" x="276" y="209">HOLD=0</text>
+
+    <path class="edge" d="M1061 336 C1050 392, 990 402, 930 382 C858 358, 740 362, 604 384 C436 410, 260 388, 172 340"/>
+    <text class="edge-label" x="642" y="415">sin HOLD</text>
+  </g>
+
+  <rect class="state" x="70" y="548" width="1040" height="54" rx="8"/>
+  <text class="note-title" x="96" y="571">Notas:</text>
+  <text class="note" x="150" y="571">READY es activo alto. Tw solo aparece entre T3 y T4. HOLD no interrumpe un ciclo activo; se concede desde IDLE o al terminar T4.</text>
+</svg>

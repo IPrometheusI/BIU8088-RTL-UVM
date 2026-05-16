@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="620" viewBox="0 0 1180 620" role="img" aria-labelledby="title desc">
+  <title id="title">Diagrama de bloques del BIU 8088 simplificado</title>
+  <desc id="desc">La unidad de ejecucion envia solicitudes internas al controlador BIU, que maneja la FSM de bus, el latch de direccion, el control de datos y las senales externas del bus 8088.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="8" refX="11" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L12,4 L0,8 Z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrowGray" markerWidth="12" markerHeight="8" refX="11" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L12,4 L0,8 Z" fill="#475569"/>
+    </marker>
+    <style>
+      .bg { fill: #f8fafc; }
+      .title { font: 700 28px Arial, Helvetica, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 16px Arial, Helvetica, sans-serif; fill: #475569; }
+      .box { fill: #ffffff; stroke: #334155; stroke-width: 2; rx: 8; }
+      .box-blue { fill: #eff6ff; stroke: #2563eb; stroke-width: 2; rx: 8; }
+      .box-green { fill: #ecfdf5; stroke: #059669; stroke-width: 2; rx: 8; }
+      .box-amber { fill: #fffbeb; stroke: #d97706; stroke-width: 2; rx: 8; }
+      .label { font: 700 18px Arial, Helvetica, sans-serif; fill: #111827; }
+      .text { font: 400 14px Arial, Helvetica, sans-serif; fill: #334155; }
+      .pin { font: 700 14px Arial, Helvetica, sans-serif; fill: #0f172a; }
+      .arrow { stroke: #2563eb; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+      .arrow-gray { stroke: #475569; stroke-width: 2.4; fill: none; marker-end: url(#arrowGray); }
+      .bus { stroke: #111827; stroke-width: 5; fill: none; }
+      .thin { stroke: #94a3b8; stroke-width: 1.5; fill: none; }
+    </style>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1180" height="620"/>
+  <text class="title" x="40" y="54">BIU 8088 simplificado</text>
+  <text class="subtitle" x="40" y="82">Flujo activo implementado en DUT.v: solicitud interna, FSM T1-T4/Tw y bus externo multiplexado.</text>
+
+  <rect class="box-blue" x="50" y="170" width="250" height="190"/>
+  <text class="label" x="78" y="205">Interfaz interna</text>
+  <text class="text" x="78" y="237">req</text>
+  <text class="text" x="78" y="263">write_en</text>
+  <text class="text" x="78" y="289">m_io</text>
+  <text class="text" x="78" y="315">address[19:0]</text>
+  <text class="text" x="78" y="341">write_data[7:0]</text>
+
+  <rect class="box" x="390" y="126" width="350" height="332"/>
+  <text class="label" x="426" y="162">DUT.v - Controlador BIU</text>
+  <rect class="box-green" x="430" y="194" width="270" height="80"/>
+  <text class="label" x="456" y="224">FSM de bus</text>
+  <text class="text" x="456" y="249">IDLE, T1, T2, T3, Tw, T4, HOLD</text>
+  <rect class="box-amber" x="430" y="296" width="270" height="80"/>
+  <text class="label" x="456" y="326">Latch de ciclo</text>
+  <text class="text" x="456" y="351">direccion, tipo, dato y estado S6..S3</text>
+  <rect class="box-blue" x="430" y="398" width="270" height="38"/>
+  <text class="text" x="456" y="422">read_data, busy, done, state</text>
+
+  <rect class="box" x="830" y="120" width="280" height="365"/>
+  <text class="label" x="862" y="155">Bus minimo 8088</text>
+  <line class="bus" x1="872" y1="194" x2="1070" y2="194"/>
+  <text class="pin" x="880" y="184">AD[7:0]</text>
+  <text class="text" x="880" y="220">Direccion baja en T1</text>
+  <text class="text" x="880" y="244">Datos en T2/T3/Tw/T4</text>
+  <line class="thin" x1="870" y1="274" x2="1070" y2="274"/>
+  <text class="pin" x="880" y="300">A_high[7:0]</text>
+  <text class="pin" x="880" y="326">A_upper[3:0]</text>
+  <text class="pin" x="880" y="352">ALE</text>
+  <text class="pin" x="880" y="378">RD_n / WR_n</text>
+  <text class="pin" x="880" y="404">READY</text>
+  <text class="pin" x="880" y="430">HOLD / HLDA</text>
+  <text class="pin" x="880" y="456">IO_M, DT_R, DEN_n</text>
+
+  <path class="arrow" d="M300 265 H386"/>
+  <path class="arrow" d="M740 294 H826"/>
+  <path class="arrow-gray" d="M826 408 H742"/>
+  <text class="text" x="320" y="246">solicitud de ciclo</text>
+  <text class="text" x="758" y="276">control y datos</text>
+  <text class="text" x="752" y="432">READY/HOLD</text>
+
+  <rect class="box-green" x="60" y="430" width="300" height="92"/>
+  <text class="label" x="88" y="462">Referencia del PDF 8088</text>
+  <text class="text" x="88" y="490">AD multiplexado, ALE en T1,</text>
+  <text class="text" x="88" y="514">READY activo alto y HOLD/HLDA.</text>
+
+  <path class="arrow-gray" d="M210 430 C260 388, 340 368, 392 338"/>
+</svg>

@@ -18,7 +18,7 @@ module Mux2a1 (A, B, SEL, OUT);
         case (SEL)
             1'b0: OUT = A; 
             1'b1: OUT = B;
-            default: ;
+            default: OUT = 8'h00;
         endcase
     end
     

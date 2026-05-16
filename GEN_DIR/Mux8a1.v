@@ -13,7 +13,7 @@ module Mux8a1 (CLK, A, B, C, D, E, F, G, H, SEL, OUT);
     input [2:0] SEL;
     output reg [15:0] OUT;
 
-    always @(posedge CLK or SEL) begin
+    always @(*) begin
         
         case (SEL)
             3'b000: OUT = A;

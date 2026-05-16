@@ -12,7 +12,7 @@ module queue (CLK, RST, ENA, IN, OUT);
     
     input CLK, RST, ENA;
     input [7:0] IN;
-    output reg [31:0] OUT;
+    output wire [31:0] OUT;
 
     wire [7:0] R1_OUT, R2_OUT, R3_OUT, R4_OUT;
 

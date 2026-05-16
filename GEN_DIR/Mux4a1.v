@@ -15,7 +15,7 @@ module Mux4a1 (CLK, A, B, C, D, SEL, OUT);
     output reg [15:0] OUT;
 
 
-    always @(posedge CLK or SEL) begin
+    always @(*) begin
         
         case (SEL)
             2'b00 : OUT = A;

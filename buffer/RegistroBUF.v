@@ -12,6 +12,6 @@ module RegistroBUF (IN, ENA, OUT);
     input ENA;
     output wire [7:0] OUT;
 
-    assign OUT = ENA ? IN : 8'h00;
+    assign OUT = ENA ? IN : 8'hZZ;
     
 endmodule

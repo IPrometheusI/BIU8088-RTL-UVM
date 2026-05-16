@@ -13,16 +13,14 @@ module RegistroIP (CLK, RST, IN, IP, WR_ENA, IP_SUM);
     output reg [15:0] IP;
 
 
-    always @(posedge CLK or posedge RST or IP_SUM) begin
+    always @(posedge CLK or posedge RST) begin
         
         if (RST) 
-            IP = 16'h0000;
+            IP <= 16'h0000;
         else if (WR_ENA && IP_SUM)
-            IP = IN;
+            IP <= IN;
         else if (~WR_ENA && IP_SUM)
-            IP = IP + 1;
-        else 
-            IP = IP;
+            IP <= IP + 1'b1;
     end
     
 endmodule

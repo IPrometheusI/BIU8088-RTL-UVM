@@ -12,21 +12,24 @@
 module SEG_Bank(CLK, RST, WR_ENA, SEL_SEG, DATA_REG, CS, SS, ES, DS, IP, IP_WR, IP_SUM);
     
     input CLK, RST, WR_ENA, IP_WR, IP_SUM;
-    inout [1:0] SEL_SEG;        
+    input [1:0] SEL_SEG;        
     input [15:0] DATA_REG;
     output reg [15:0] CS, SS, ES, DS, IP;
 
 //-------------- Modificacion de REG de segmento --------------------//
 //---------------------- Banco de Interfaz --------------------------//
-    always @(posedge CLK or WR_ENA) begin   
-    
-        if(WR_ENA) begin
-            
+    always @(posedge CLK or posedge RST) begin
+        if (RST) begin
+            CS <= 16'h0000;
+            ES <= 16'h0000;
+            SS <= 16'h0000;
+            DS <= 16'h0000;
+        end else if(WR_ENA) begin
             case (SEL_SEG)
-                3'b000 : CS = DATA_REG;
-                3'b001 : ES = DATA_REG;
-                3'b010 : SS = DATA_REG;
-                3'b011 : DS = DATA_REG;
+                2'b00 : CS <= DATA_REG;
+                2'b01 : ES <= DATA_REG;
+                2'b10 : SS <= DATA_REG;
+                2'b11 : DS <= DATA_REG;
             endcase
         end
     end

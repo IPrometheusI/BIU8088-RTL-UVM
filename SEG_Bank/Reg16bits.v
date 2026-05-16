@@ -16,11 +16,9 @@ module Reg16bits (CLK, RST, IN, OUT, WR_ENA);
     always @(posedge CLK or posedge RST) begin
         
         if (RST) 
-            OUT = 16'h0000;
+            OUT <= 16'h0000;
         else if (WR_ENA)
-            OUT = IN;
-        else 
-            OUT = OUT;
+            OUT <= IN;
     end
     
 endmodule

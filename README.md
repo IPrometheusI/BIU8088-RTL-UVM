@@ -1,66 +1,116 @@
-# Verificación Funcional: Módulo de Interfaz 8088
+# Verificacion funcional: BIU 8088
 
-## Descripción
-Este proyecto desarrolla una plataforma de verificación modular para un módulo de interfaz basado en la arquitectura x86 (8088), implementado en Verilog y verificado usando SystemVerilog. Se incorporan Cover Groups, Scoreboards, Testers y técnicas de verificación avanzadas.
+Este proyecto implementa y verifica un modulo de interfaz de bus inspirado en el Intel 8088. La referencia principal usada para el comportamiento del bus es `Investigacion/8088.PDF`, especialmente las secciones de descripcion de pines, organizacion de memoria y temporizacion de bus en modo minimo.
 
-## Objetivos
-- Construir el módulo de Interfaz 8088 en Verilog.
-- Crear un ambiente de verificación en SystemVerilog.
-- Aplicar conceptos de cover groups, clases, métodos y modularización.
+## Alcance actual
 
-## Requerimientos
-- Diseño completo en Verilog y SystemVerilog.
-- Uso de interfaces, structs, clases y reportes en formato log.
-- Cumplir guías de documentación, identación y buenas prácticas.
-- Generación de documentación bajo formato IEEE.
+El `DUT.v` activo modela un BIU minimo a nivel de ciclo:
 
-## Entregables
-- Circuito del módulo de Interfaz 8088.
-- Ambiente de verificación funcional.
-- Informe final con análisis de resultados.
+- Bus AD7..AD0 multiplexado como direccion baja en T1 y datos en T2/T3/Tw/T4.
+- `A_high` para A15..A8 durante el ciclo.
+- `A_upper` para A19..A16 en T1 y S6..S3 en T2/T3/Tw/T4.
+- `ALE` activo durante T1.
+- `RD_n` y `WR_n` activos bajos durante T2/T3/Tw.
+- Insercion de estados `Tw` mientras `READY` esta bajo.
+- `HOLD/HLDA` con cesion del bus desde IDLE o despues de completar T4.
+- Ciclos de memoria e I/O mediante `IO_M`.
 
-# SPEC del Módulo de Interfaz 8088
+El diseno no implementa aun una CPU completa, decodificacion de instrucciones ni prefetch autonomo. La interfaz interna `req/write_en/address/write_data` representa solicitudes desde la unidad de ejecucion hacia el BIU.
 
-## Objetivo
-Implementar una unidad de interfaz de bus similar a la del microprocesador Intel 8088, capaz de realizar ciclos de lectura y escritura de memoria e I/O, respetando la secuenciación de estados T1-T4 y controlando el bus multiplexado de dirección/datos.
+## Diagramas
 
-## Interfaces
-| Señal | Dirección | Ancho | Descripción |
-|:------|:----------|:------|:------------|
-| clk | entrada | 1 | Reloj del sistema. |
-| reset_n | entrada | 1 | Reset activo bajo. |
-| AD | bidireccional | 8 | Bus multiplexado de dirección/datos. |
-| A_high | salida | 8 | Parte alta de la dirección (A15-A8). |
-| ALE | salida | 1 | Habilita latch de dirección. |
-| RD_n | salida | 1 | Señal de lectura (activa baja). |
-| WR_n | salida | 1 | Señal de escritura (activa baja). |
-| READY | entrada | 1 | Indica si el dispositivo puede completar la transferencia. |
-| HOLD | entrada | 1 | Solicita control del bus. |
-| HLDA | salida | 1 | Acknowledgement de cesión de bus. |
+### Vista general
 
-## Modo de Operación
-- **T1**: Emisión de dirección en AD y A_high. ALE en alto.
-- **T2**: ALE a bajo. Dirección se mantiene en latch externo. Se activan RD_n o WR_n según operación.
-- **T3**: Transferencia de datos. READY es evaluado.
-- **Tw**: Estados de espera insertados si READY no está bajo.
-- **T4**: Finalización del ciclo. Se desactivan RD_n/WR_n, el bus se libera.
+![Diagrama de bloques del BIU 8088](docs/images/biu_8088_block.svg)
 
-## Estados Internos
-- **IDLE**: Espera solicitud.
-- **T1**: Presenta dirección.
-- **T2**: Inicia transferencia.
-- **T3**: Espera datos.
-- **Tw**: Espera READY.
-- **T4**: Finaliza transferencia.
+### Maquina de estados
 
-## Simplificaciones
-- No se implementa prefetch de instrucciones en la versión inicial.
-- No se implementan señales LOCK ni RQ/GT en la versión inicial.
-- Operaciones de memoria y I/O tratadas de forma similar, diferenciadas solo por la señal M_IO.
+![FSM del ciclo de bus del BIU 8088](docs/images/biu_8088_fsm.svg)
 
+### Temporizacion de bus
 
+![Temporizacion simplificada del bus 8088](docs/images/biu_8088_timing.svg)
 
-## Autores
-- Maickol A. Fernandez Obando
-- Yerbis Vargas Morales
-- Ignacio Bolaños Jimenez
+## Puertos principales del DUT
+
+| Senal | Direccion | Descripcion |
+|:------|:----------|:------------|
+| `clk` | entrada | Reloj del sistema. |
+| `reset_n` | entrada | Reset activo bajo. |
+| `req` | entrada | Solicita iniciar un ciclo de bus desde IDLE. |
+| `write_en` | entrada | `1` escritura, `0` lectura. |
+| `m_io` | entrada | `0` memoria, `1` I/O, equivalente a IO/M de modo minimo. |
+| `segment_status` | entrada | Codificacion S4/S3 para el segmento usado. |
+| `interrupt_enable` | entrada | Valor reportado como S5. |
+| `address[19:0]` | entrada | Direccion fisica del ciclo. |
+| `write_data[7:0]` | entrada | Dato emitido en ciclos de escritura. |
+| `read_data[7:0]` | salida | Dato capturado en ciclos de lectura. |
+| `busy` | salida | Indica que el BIU esta dentro de un ciclo de bus. |
+| `done` | salida | Pulso de finalizacion durante T4. |
+| `AD[7:0]` | bidireccional | Bus multiplexado direccion/datos. |
+| `A_high[7:0]` | salida | A15..A8. |
+| `A_upper[3:0]` | salida | A19..A16 en T1; S6..S3 despues de T1. |
+| `ALE` | salida | Habilita latch externo de direccion. |
+| `RD_n` | salida | Strobe de lectura activo bajo. |
+| `WR_n` | salida | Strobe de escritura activo bajo. |
+| `READY` | entrada | Activo alto; si esta bajo inserta Tw. |
+| `HOLD` | entrada | Solicitud de cesion de bus. |
+| `HLDA` | salida | Reconocimiento de cesion de bus. |
+| `IO_M` | salida | Estado memoria/I/O. |
+| `DT_R` | salida | Direccion de transceiver: transmitir en escritura, recibir en lectura. |
+| `DEN_n` | salida | Habilitacion activa baja del transceiver. |
+| `state[2:0]` | salida | Estado observable para verificacion. |
+
+## Estados
+
+| Estado | Funcion |
+|:-------|:--------|
+| `IDLE` | Espera `req` o atiende `HOLD`. |
+| `T1` | Emite direccion y activa `ALE`. |
+| `T2` | Cambia AD a datos y activa `RD_n` o `WR_n`. |
+| `T3` | Ventana de transferencia; evalua `READY`. |
+| `Tw` | Espera mientras `READY` permanece bajo. |
+| `T4` | Desactiva strobes y emite `done`. |
+| `HOLD` | Libera bus y mantiene `HLDA` activo. |
+
+## Simulacion
+
+El flujo activo no usa UVM; es un testbench autochecking en `testbench/tb_top.sv`.
+
+Con Icarus Verilog:
+
+```sh
+make sim
+```
+
+Comando equivalente:
+
+```sh
+iverilog -g2012 -Wall -o build/biu_8088_tb.vvp DUT.v testbench/tb_top.sv
+vvp build/biu_8088_tb.vvp
+```
+
+El testbench cubre:
+
+- Escritura de memoria T1-T4.
+- Lectura de memoria.
+- Insercion de `Tw` por `READY=0`.
+- Ciclo de I/O con `A_upper=0` durante T1.
+- `HOLD/HLDA` desde IDLE y durante un ciclo activo.
+
+## Estructura del repositorio
+
+- `DUT.v`: BIU activo y punto de entrada del diseno.
+- `testbench/tb_top.sv`: banco autochecking activo.
+- `Makefile`: flujo de simulacion local.
+- `docs/images/`: diagramas SVG generados para documentar arquitectura, FSM y temporizacion.
+- `GEN_DIR/`, `SEG_Bank/`, `buffer/`, `queue/`: bloques heredados corregidos parcialmente y conservados como referencia para futuras integraciones.
+- `rtl_concat/` y `tb_concat/`: snapshots historicos concatenados; no son el flujo activo actual.
+- `Investigacion/8088.PDF`: hoja de datos base del Intel 8088.
+
+## Limitaciones pendientes
+
+- Integrar el generador de direcciones, banco de segmentos y cola heredados con la nueva FSM de bus.
+- Rehacer el ambiente UVM sobre los puertos reales del BIU si el entregable requiere UVM.
+- Agregar modelado mas detallado de prefetch de 4 bytes y de la cola QS1/QS0.
+- Refinar temporizacion subciclo de `DEN`, `DT/R`, `RD` y `WR` si se requiere compatibilidad mas cercana a una implementacion fisica.
