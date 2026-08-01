@@ -76,12 +76,12 @@
     <path class="sig" d="M0 462 H500 V502 H650 V462 H850" transform="translate(0,-20)"/>
     <text class="small" x="512" y="500">0 inserta Tw</text>
 
-    <line class="axis" x1="0" y1="542" x2="850" y2="542"/>
-    <text class="small" x="0" y="570">direccion valida</text>
-    <text class="small" x="202" y="570">cambia direccion del bus</text>
-    <text class="small" x="406" y="570">transferencia</text>
-    <text class="small" x="560" y="570">espera</text>
-    <text class="small" x="722" y="570">cierre</text>
+    <line class="axis" x1="0" y1="510" x2="850" y2="510"/>
+    <text class="small" x="0" y="535">direccion valida</text>
+    <text class="small" x="202" y="535">cambia direccion del bus</text>
+    <text class="small" x="406" y="535">transferencia</text>
+    <text class="small" x="560" y="535">espera</text>
+    <text class="small" x="722" y="535">cierre</text>
   </g>
 
   <text class="note" x="40" y="690">Diagrama conceptual: no representa retardos electricos subciclo; resume el comportamiento verificado por tb/autocheck/tb_top.sv.</text>
