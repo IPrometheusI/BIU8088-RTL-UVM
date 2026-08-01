@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" role="img" aria-labelledby="title desc">
+  <title id="title">Arquitectura y ciclo de bus de la BIU 8088</title>
+  <desc id="desc">La interfaz interna solicita ciclos a la BIU, que controla el bus externo y recorre los estados IDLE, T1, T2, T3, Tw, T4 y HOLD.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111b31"/>
+      <stop offset="1" stop-color="#070b14"/>
+    </linearGradient>
+    <linearGradient id="controller" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#172942"/>
+      <stop offset="1" stop-color="#0e1929"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000" flood-opacity=".48"/>
+    </filter>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#59c7f3"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#ffb86c"/>
+    </marker>
+    <style>
+      .text { font-family: system-ui, -apple-system, sans-serif; fill: #dce8f7; }
+      .mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+      .muted { fill: #91a6bf; font-size: 13px; }
+      .panel { fill: #101c2e; stroke: #36516d; stroke-width: 1.7; }
+      .internal { fill: #122b4a; stroke: #3986cc; stroke-width: 1.7; }
+      .bus { fill: #3a291b; stroke: #d78940; stroke-width: 1.7; }
+      .block-blue { fill: #173c64; stroke: #3d8fd1; stroke-width: 1.5; }
+      .block-green { fill: #174c4c; stroke: #42b6a7; stroke-width: 1.5; }
+      .block-amber { fill: #4a351b; stroke: #d9963d; stroke-width: 1.5; }
+      .state { fill: #14243a; stroke: #4d7095; stroke-width: 1.4; }
+      .state-active { fill: #173c64; stroke: #59c7f3; stroke-width: 1.6; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="680" rx="22" fill="url(#background)"/>
+  <circle cx="110" cy="80" r="230" fill="#2f81f7" opacity=".055"/>
+  <circle cx="1110" cy="620" r="260" fill="#ff9f43" opacity=".045"/>
+
+  <text x="600" y="46" text-anchor="middle" class="text" font-size="25" font-weight="760">BUS INTERFACE UNIT · INTEL 8088</text>
+  <text x="600" y="72" text-anchor="middle" class="text muted">bus multiplexado de 8 bits · dirección física de 20 bits · modo mínimo</text>
+
+  <g filter="url(#shadow)">
+    <rect x="45" y="118" width="265" height="365" rx="18" class="internal"/>
+    <rect x="365" y="98" width="470" height="405" rx="22" fill="url(#controller)" stroke="#43617f" stroke-width="2"/>
+    <rect x="890" y="118" width="265" height="365" rx="18" class="bus"/>
+  </g>
+
+  <g class="text">
+    <text x="177" y="153" text-anchor="middle" font-size="18" font-weight="720">INTERFAZ INTERNA</text>
+    <text x="177" y="175" text-anchor="middle" class="muted">unidad de ejecución → BIU</text>
+
+    <text x="72" y="215" font-size="14" font-weight="700" fill="#59c7f3">SOLICITUD</text>
+    <text x="72" y="243" class="mono" font-size="14">req</text>
+    <text x="72" y="269" class="mono" font-size="14">write_en · m_io</text>
+
+    <line x1="70" y1="291" x2="285" y2="291" stroke="#345b82"/>
+    <text x="72" y="321" font-size="14" font-weight="700" fill="#59c7f3">CONTEXTO DEL CICLO</text>
+    <text x="72" y="349" class="mono" font-size="14">address[19:0]</text>
+    <text x="72" y="375" class="mono" font-size="14">write_data[7:0]</text>
+    <text x="72" y="401" class="mono" font-size="13">segment_status[1:0]</text>
+    <text x="72" y="427" class="mono" font-size="13">interrupt_enable</text>
+
+    <text x="600" y="135" text-anchor="middle" font-size="19" font-weight="750">rtl/DUT.v · CONTROLADOR BIU</text>
+
+    <rect x="405" y="160" width="390" height="82" rx="13" class="block-blue"/>
+    <text x="430" y="192" font-size="16" font-weight="720">Latch de solicitud</text>
+    <text x="430" y="218" class="muted">captura dirección, tipo y dato cuando req=1 en IDLE</text>
+
+    <rect x="405" y="260" width="390" height="82" rx="13" class="block-green"/>
+    <text x="430" y="292" font-size="16" font-weight="720">Máquina de estados</text>
+    <text x="430" y="318" class="mono muted">IDLE · T1 · T2 · T3 · Tw · T4 · HOLD</text>
+
+    <rect x="405" y="360" width="390" height="82" rx="13" class="block-amber"/>
+    <text x="430" y="392" font-size="16" font-weight="720">Control del bus y transceiver</text>
+    <text x="430" y="418" class="muted">multiplexa AD, genera strobes y captura read_data</text>
+
+    <rect x="440" y="458" width="320" height="30" rx="15" fill="#0d1726" stroke="#30465e"/>
+    <text x="600" y="478" text-anchor="middle" class="mono" font-size="13" fill="#83f3b8">read_data · busy · done · state</text>
+
+    <text x="1022" y="153" text-anchor="middle" font-size="18" font-weight="720">BUS EXTERNO</text>
+    <text x="1022" y="175" text-anchor="middle" class="muted">señales de modo mínimo</text>
+
+    <text x="918" y="213" font-size="14" font-weight="700" fill="#ffb86c">DIRECCIÓN / DATOS</text>
+    <text x="918" y="242" class="mono" font-size="14">AD[7:0] ↔</text>
+    <text x="918" y="268" class="mono" font-size="14">A_high[7:0]</text>
+    <text x="918" y="294" class="mono" font-size="14">A_upper[3:0]</text>
+
+    <line x1="916" y1="316" x2="1130" y2="316" stroke="#715336"/>
+    <text x="918" y="346" font-size="14" font-weight="700" fill="#ffb86c">CONTROL</text>
+    <text x="918" y="374" class="mono" font-size="13">ALE · RD_n · WR_n</text>
+    <text x="918" y="400" class="mono" font-size="13">IO_M · DT_R · DEN_n</text>
+    <text x="918" y="426" class="mono" font-size="13">READY · HOLD / HLDA</text>
+  </g>
+
+  <g fill="none" stroke-width="2.3">
+    <path d="M310 255H355" stroke="#59c7f3" marker-end="url(#arrowBlue)"/>
+    <path d="M365 451H320" stroke="#59c7f3" marker-end="url(#arrowBlue)"/>
+    <path d="M835 260H880" stroke="#ffb86c" marker-end="url(#arrowOrange)"/>
+    <path d="M890 426H845" stroke="#ffb86c" marker-end="url(#arrowOrange)"/>
+  </g>
+  <text x="333" y="239" text-anchor="middle" class="text muted">req</text>
+  <text x="338" y="474" text-anchor="middle" class="text muted">estado</text>
+  <text x="857" y="244" text-anchor="middle" class="text muted">bus</text>
+  <text x="865" y="449" text-anchor="middle" class="text muted">READY/HOLD</text>
+
+  <g class="text">
+    <text x="52" y="535" font-size="15" font-weight="720" fill="#91a6bf">CICLO DE BUS</text>
+
+    <rect x="52" y="555" width="110" height="46" rx="12" class="state"/>
+    <text x="107" y="584" text-anchor="middle" font-size="15" font-weight="700">IDLE</text>
+
+    <rect x="207" y="555" width="110" height="46" rx="12" class="state-active"/>
+    <text x="262" y="584" text-anchor="middle" font-size="15" font-weight="700">T1</text>
+
+    <rect x="362" y="555" width="110" height="46" rx="12" class="state-active"/>
+    <text x="417" y="584" text-anchor="middle" font-size="15" font-weight="700">T2</text>
+
+    <rect x="517" y="555" width="110" height="46" rx="12" class="state-active"/>
+    <text x="572" y="584" text-anchor="middle" font-size="15" font-weight="700">T3</text>
+
+    <rect x="672" y="555" width="110" height="46" rx="12" class="block-amber"/>
+    <text x="727" y="584" text-anchor="middle" font-size="15" font-weight="700">Tw</text>
+
+    <rect x="827" y="555" width="110" height="46" rx="12" class="state-active"/>
+    <text x="882" y="584" text-anchor="middle" font-size="15" font-weight="700">T4</text>
+
+    <rect x="982" y="555" width="150" height="46" rx="12" class="block-green"/>
+    <text x="1057" y="584" text-anchor="middle" font-size="15" font-weight="700">HOLD</text>
+  </g>
+
+  <g fill="none" stroke="#59c7f3" stroke-width="2" marker-end="url(#arrowBlue)">
+    <path d="M162 578H199"/>
+    <path d="M317 578H354"/>
+    <path d="M472 578H509"/>
+    <path d="M627 578H664"/>
+    <path d="M782 578H819"/>
+    <path d="M937 578H974"/>
+    <path d="M627 565 C680 522, 770 522, 827 565"/>
+  </g>
+  <text x="184" y="565" text-anchor="middle" class="text muted">req</text>
+  <text x="646" y="566" text-anchor="middle" class="text" font-size="11" fill="#ffcf66">R=0</text>
+  <text x="801" y="566" text-anchor="middle" class="text" font-size="11" fill="#83f3b8">R=1</text>
+  <text x="956" y="566" text-anchor="middle" class="text" font-size="11" fill="#83f3b8">H=1</text>
+  <text x="727" y="520" text-anchor="middle" class="text" font-size="12" fill="#83f3b8">READY=1 · evita Tw</text>
+  <text x="650" y="648" text-anchor="middle" class="text" font-size="12" fill="#ffcf66">T4 vuelve a IDLE con HOLD=0 · HOLD se mantiene mientras HOLD=1.</text>
+  <text x="1057" y="622" text-anchor="middle" class="text muted">desde IDLE o después de T4</text>
+</svg>

@@ -11,7 +11,7 @@ Modelo en Verilog de una interfaz de bus inspirada en el Intel 8088 y testbench 
 
 [Hoja de datos del 8088](docs/reference/8088.PDF) · [Enunciado del proyecto](docs/reference/Proyecto_2.pdf)
 
-<img src="docs/images/biu_8088_block.svg" width="900" alt="Diagrama de bloques de la BIU 8088">
+<img src="docs/images/biu_8088_overview.svg" width="900" alt="Arquitectura y ciclo de bus de la BIU 8088">
 
 </div>
 
@@ -30,12 +30,7 @@ El diseño modela:
 
 No se modela una CPU completa, decodificación de instrucciones ni *prefetch* autónomo. Las señales `req`, `write_en`, `address` y `write_data` representan la comunicación interna entre una unidad de ejecución y la BIU.
 
-## Máquina de estados
-
-<p align="center">
-  <img src="docs/images/biu_8088_fsm.svg" width="900" alt="Máquina de estados de la BIU 8088">
-  <br><sub>Secuencia del ciclo de bus y concesión de HOLD.</sub>
-</p>
+## Estados del ciclo
 
 | Estado | Función |
 |:---:|---|
@@ -46,13 +41,6 @@ No se modela una CPU completa, decodificación de instrucciones ni *prefetch* au
 | `Tw` | Mantiene el ciclo mientras `READY=0`. |
 | `T4` | Cierra el ciclo y activa `done`. |
 | `HOLD` | Libera el bus y mantiene `HLDA=1`. |
-
-## Temporización
-
-<p align="center">
-  <img src="docs/images/biu_8088_timing.svg" width="900" alt="Temporización simplificada del bus 8088">
-  <br><sub>Ciclo de lectura con un estado de espera Tw.</sub>
-</p>
 
 ## Simulación
 
