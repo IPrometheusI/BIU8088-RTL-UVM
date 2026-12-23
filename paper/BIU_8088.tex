@@ -1,0 +1,284 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla,es-noshorthands,es-lcroman]{babel}
+\usepackage{amsmath,amssymb,graphicx,booktabs,tabularx,array,microtype,cite}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,},per-mode=symbol,group-minimum-digits=5,group-separator={\,},retain-explicit-plus,range-phrase={ a }}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17,/pgf/number format/use comma,/pgf/number format/1000 sep={},
+  every axis/.append style={font=\footnotesize,line width=0.5pt,grid=major,
+  grid style={gray!25,line width=0.3pt},tick align=outside,tick pos=left,
+  legend style={font=\scriptsize,draw=gray!50,fill=white,cells={anchor=west}}}}
+\renewcommand{\ttdefault}{lmtt}
+\input{figuras/estilo.tex}
+\input{datos/ondas.tex}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Diseño y verificación de una interfaz de bus inspirada en el Intel 8088},
+  pdfauthor={Maickol A. Fernández Obando, Yerbis Vargas Morales, Ignacio Bolaños Jiménez}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\T}[1]{T\textsubscript{#1}}
+
+\begin{document}
+\renewcommand{\IEEEkeywordsname}{Palabras clave}
+\title{Diseño y Verificación de una Interfaz de Bus\\Inspirada en el Intel 8088}
+\author{\IEEEauthorblockN{Maickol A. Fernández Obando}
+\IEEEauthorblockA{\textit{Escuela de Ingeniería Electrónica}\\
+\textit{Tecnológico de Costa Rica}\\
+Campus San Carlos\\
+unknownhuman@estudiantec.cr}
+\and
+\IEEEauthorblockN{Yerbis Vargas Morales}
+\IEEEauthorblockA{\textit{Escuela de Ingeniería Electrónica}\\
+\textit{Tecnológico de Costa Rica}\\
+Campus San Carlos\\
+yerbis67@estudiantec.cr}
+\and
+\IEEEauthorblockN{Ignacio Bolaños Jiménez}
+\IEEEauthorblockA{\textit{Escuela de Ingeniería Electrónica}\\
+\textit{Tecnológico de Costa Rica}\\
+Campus San Carlos\\
+ignaciobj@estudiantec.cr}}
+\maketitle
+
+\begin{abstract}
+Se presenta una unidad de interfaz de bus (BIU) descrita en Verilog que reproduce, reloj a reloj, el ciclo de bus del Intel 8088 en modo mínimo: dirección y datos multiplexados, estados de espera y cesión del bus a otro maestro. El módulo se verifica de dos maneras. La regresión del proyecto ejecuta cinco pruebas dirigidas con 55 comprobaciones. Un ensayo aleatorio compara además 14 señales por reloj con un modelo de referencia y una memoria externa. En \num{800000} relojes y \num{80015} transferencias no hubo discrepancias, y se cubrieron las 256 combinaciones previstas de tipo de ciclo, estado y espera. Para medir la capacidad de ambos testbenches se introdujeron errores de un solo punto en el diseño: de 86 mutantes efectivos, la regresión detecta 47 y el ensayo aleatorio, todos. La comparación con la hoja de datos delimita el modelo: cada transferencia ocupa un reloj más que en el 8088 cuando van seguidas, y al ceder el bus solo se liberan 8 de las 25 líneas que deberían quedar en alta impedancia. Todos los resultados son de simulación funcional; el módulo no se ha sintetizado.
+\end{abstract}
+\begin{IEEEkeywords}
+Intel 8088, unidad de interfaz de bus, Verilog, SystemVerilog, verificación funcional, modelo de referencia, análisis de mutantes
+\end{IEEEkeywords}
+
+\section{Introducción}
+El 8088 divide su trabajo entre una unidad de ejecución, que procesa las instrucciones, y una unidad de interfaz de bus, que se encarga de toda comunicación con la memoria y los puertos. La segunda es un buen caso de estudio para la verificación funcional: tiene pocas señales, pero su comportamiento depende del reloj en que se encuentre cada una, de cuándo responde la memoria y de si otro dispositivo pide el bus.
+
+Este trabajo parte de un proyecto de curso~\cite{enunciado} que pide diseñar una interfaz del 8088 en Verilog y construir su ambiente de verificación en SystemVerilog~\cite{sv}. Una primera versión reunía el generador de direcciones, el banco de segmentos y la cola de instrucciones, con un ambiente basado en UVM~\cite{uvm}. El diseño actual se concentra en el ciclo de bus y tiene otros puertos, por lo que aquel ambiente se conserva en el repositorio~\cite{repo} solo como referencia y no se usa aquí.
+
+Que una regresión pase no dice cuántos errores habría dejado escapar. Por eso, además de describir el módulo, este artículo mide la calidad de sus pruebas. Los aportes son:
+\begin{itemize}
+\item una BIU de siete estados con esperas y cesión del bus, en un único módulo de Verilog;
+\item un ensayo aleatorio con un modelo de referencia que no copia la máquina de estados del diseño;
+\item una campaña de mutantes que cuantifica lo que detecta cada testbench;
+\item una comparación con la hoja de datos~\cite{i8088} que separa lo que el modelo reproduce de lo que simplifica.
+\end{itemize}
+
+\section{Diseño}
+\subsection{Arquitectura}
+\begin{figure*}[!t]
+\centering
+\input{figuras/bloques.tex}
+\caption{Arquitectura de la BIU y sistema con el que se conecta. En azul, las señales de control que genera; en naranja, las que recibe. Los bloques grises son externos al módulo.}\label{fig:bloques}
+\end{figure*}
+
+La Fig.~\ref{fig:bloques} muestra los bloques del módulo. A la izquierda, una interfaz interna representa a la unidad de ejecución: una solicitud lleva la dirección física de 20 bits, el dato que se va a escribir y el tipo de ciclo (Tabla~\ref{tab:interna}). A la derecha están los terminales del 8088 en modo mínimo. El bus AD7--AD0 transporta primero la parte baja de la dirección y después el dato, así que el sistema externo necesita retener la dirección con ALE. Las líneas A19/S6 a A16/S3 también se comparten: tras la dirección llevan el estado del procesador. A15--A8 no se multiplexan.
+
+\begin{table}[!t]
+\caption{Interfaz interna}\label{tab:interna}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}lcY@{}}
+\toprule
+\textbf{Señal} & \textbf{Bits} & \textbf{Función} \\ \midrule
+\texttt{req} & 1 & Solicita un ciclo; solo se atiende en IDLE \\
+\texttt{write\_en} & 1 & 1: escritura; 0: lectura \\
+\texttt{m\_io} & 1 & 1: puerto; 0: memoria \\
+\texttt{address} & 20 & Dirección física \\
+\texttt{write\_data} & 8 & Dato que se escribe \\
+\texttt{segment\_status} & 2 & Segmento en uso, sale por S4 y S3 \\
+\texttt{interrupt\_enable} & 1 & Bandera de interrupciones, sale por S5 \\ \midrule
+\texttt{read\_data} & 8 & Último dato leído \\
+\texttt{busy}, \texttt{done} & 1 & Ciclo en curso y ciclo terminado \\
+\texttt{state} & 3 & Estado, para la verificación \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Al aceptar una solicitud, el módulo guarda todos sus campos. La unidad de ejecución puede cambiar las entradas en el reloj siguiente sin afectar al ciclo en curso. La dirección llega ya calculada: el modelo no incluye los registros de segmento ni la suma que forma la dirección física.
+
+\subsection{Máquina de estados}
+\begin{figure}[!t]
+\centering
+\input{figuras/estados.tex}
+\caption{Máquina de estados. Una barra indica que la señal vale 0. En azul, los relojes de todo ciclo; en naranja, la espera y la cesión del bus.}\label{fig:estados}
+\end{figure}
+
+Un ciclo de bus del 8088 consta de al menos cuatro relojes, \T{1} a \T{4}, y admite relojes de espera \T{w} entre \T{3} y \T{4}~\cite{i8088}. La máquina de la Fig.~\ref{fig:estados} añade dos estados: IDLE, sin actividad, y HOLD, con el bus cedido. READY se evalúa al final de \T{3} y de cada \T{w}: con 0 se inserta otra espera y con 1 el ciclo termina. HOLD se atiende en IDLE, donde tiene prioridad sobre una solicitud, y al final de \T{4}. Así, un ciclo iniciado nunca se interrumpe, salvo por el reset.
+
+Las salidas dependen solo del estado y de los campos guardados (Tabla~\ref{tab:salidas}). Las señales \pin{RD} y \pin{WR} se activan durante \T{2}, \T{3} y \T{w}, con \pin{DEN} para habilitar un transceptor externo. En una lectura, la BIU suelta AD desde \T{2} para que responda la memoria; en una escritura, mantiene el dato hasta el final de \T{4}.
+
+\begin{table}[!t]
+\caption{Salidas en cada estado}\label{tab:salidas}
+\centering\footnotesize\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{AD7--AD0}} & \textbf{A19/S6--} & & \textbf{\pin{RD} o} & & \\
+\textbf{Estado} & \textbf{Lect.} & \textbf{Escr.} & \textbf{A16/S3} & \textbf{ALE} & \textbf{\pin{WR}} & \textbf{\pin{DEN}} & \textbf{HLDA} \\ \midrule
+IDLE & Z & Z & 0 & 0 & 1 & 1 & 0 \\
+\T{1} & A7--A0 & A7--A0 & A19--A16 & 1 & 1 & 1 & 0 \\
+\T{2}, \T{3}, \T{w} & Z & dato & S6--S3 & 0 & 0 & 0 & 0 \\
+\T{4} & Z & dato & S6--S3 & 0 & 1 & 1 & 0 \\
+HOLD & Z & Z & 0 & 0 & 1 & 1 & 1 \\
+\bottomrule
+\end{tabular}\\[1mm]
+\parbox{\columnwidth}{\scriptsize Z: alta impedancia. S6 siempre es 0. A19--A16 valen 0 en los ciclos de puerto. A15--A8 llevan la dirección de \T{1} a \T{4} y 0 en los demás estados. En \T{4}, \texttt{done}~=~1.}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\input{figuras/ciclos.tex}
+\caption{Dos ciclos simulados: lectura de la dirección 12345h, con una espera, y escritura de 5Ah en el puerto 03F8h. La línea discontinua es alta impedancia. Los puntos marcan los flancos en que se evalúa READY. En \T{2} y siguientes, A19/S6--A16/S3 muestran 7h: interrupciones habilitadas y segmento de datos.}\label{fig:ciclos}
+\end{figure*}
+
+\subsection{Ciclos de lectura y escritura}
+La Fig.~\ref{fig:ciclos} se trazó con los valores que entrega la simulación. En la lectura, AD lleva 45h en \T{1} y queda libre para la memoria, que responde C3h. READY está en 0 al terminar \T{3}, por lo que aparece una \T{w}; el dato se captura al final de esta, cuando READY ya vale 1. En la escritura no hay esperas y \IOM{} indica que el destino es un puerto.
+
+Entre ambos ciclos hay un IDLE aunque la segunda solicitud ya estuviera pendiente, porque \texttt{req} solo se atiende en ese estado. Con $n$ esperas, una transferencia dentro de una serie ocupa
+\begin{equation}
+N=5+n
+\label{eq:relojes}
+\end{equation}
+relojes, uno más que los $4+n$ del 8088.
+
+\subsection{Cesión del bus}
+Otro maestro pide el bus con HOLD y puede usarlo cuando HLDA sube. Si la petición llega durante el reloj $c$ de un ciclo, con $c=1$ en \T{1} y $c=4+n$ en \T{4}, HLDA tarda
+\begin{equation}
+E=5+n-c
+\label{eq:hold}
+\end{equation}
+flancos de reloj; si llega en IDLE, uno. El peor caso es $4+n$, justo al comenzar un ciclo. En la Fig.~\ref{fig:cesion}, HOLD sube en \T{2} y la escritura se completa antes de ceder el bus.
+
+\begin{figure}[!t]
+\centering
+\input{figuras/cesion.tex}
+\caption{Petición de HOLD durante una escritura en B8000h, simulada. En la franja, con el bus cedido, solo AD queda en alta impedancia; las demás líneas siguen en un nivel fijo.}\label{fig:cesion}
+\end{figure}
+
+\section{Metodología de verificación}\label{sec:metodo}
+Todo se simuló con Icarus Verilog~\cite{icarus}. Un programa ejecuta la regresión, el ensayo aleatorio, las mediciones y los mutantes, y genera los datos de las figuras.
+
+\subsection{Regresión del proyecto}
+El testbench del repositorio aplica cinco pruebas dirigidas: escritura de memoria, lectura de memoria, inserción de una espera, escritura en un puerto y cesión del bus, tanto en reposo como a mitad de un ciclo. En cada reloj de interés compara algunas señales con su valor esperado y termina con error si alguna falla. Es rápido y fácil de leer, pero solo ve las situaciones que se escribieron a mano.
+
+\subsection{Ensayo aleatorio}
+\begin{figure}[!t]
+\centering
+\input{figuras/entorno.tex}
+\caption{Ensayo aleatorio. La memoria solo ve los terminales del bus y la referencia, solo los estímulos.}\label{fig:entorno}
+\end{figure}
+
+El segundo testbench (Fig.~\ref{fig:entorno}) cambia todas las entradas en cada reloj, también a mitad de un ciclo, para comprobar que los campos se guardan y que lo que ocurre fuera de su momento se ignora. READY es aleatorio salvo en \T{3} y \T{w}, donde respeta un número de esperas sorteado de 0 a 7. HOLD y el reset aparecen en cualquier instante.
+
+La referencia no repite la máquina de estados. Numera los relojes del ciclo de 1 a $4+n$ y deduce de ese número lo que debe valer cada salida: dirección en el 1, señales de lectura o escritura del 2 al $3+n$ y cierre en el $4+n$. En cada reloj se comparan 14 señales, entre ellas las del bus con sus estados de alta impedancia.
+
+La memoria externa cierra el lazo. Retiene la dirección con ALE, responde a \pin{RD} y guarda el dato al subir \pin{WR}, sin conocer lo que se solicitó. Si el módulo emitiera una dirección equivocada, la lectura devolvería otro dato. Al final, lo escrito en ella debe coincidir con lo que la referencia esperaba.
+
+\subsection{Cobertura}
+Un monitor pasivo, que se conecta a cualquiera de los dos testbenches, registra cuatro grupos: las 256 combinaciones de lectura o escritura, memoria o puerto, segmento, bandera de interrupciones y esperas de 0 a 7; las 13 transiciones posibles de la máquina; las seis fases en que puede llegar HOLD, y los siete estados en que puede llegar un reset.
+
+\subsection{Mutantes}
+El análisis de mutantes~\cite{demillo} introduce errores pequeños en el diseño y comprueba si las pruebas los descubren. Un programa recorrió la lógica de \texttt{DUT.v} y aplicó reglas fijas: invertir una constante o una condición, cambiar un operador, pasar a un estado equivocado, eliminar la captura de un registro o tomar el dato de otra fuente. Resultaron 96 variantes con un solo cambio cada una, y cada una se simuló con ambos testbenches; en el aleatorio, con un máximo de \num{20000} relojes.
+
+Diez variantes no alteran ninguna salida y se descartan. Se revisaron una a una: siete cambian un valor inicial o por defecto que siempre se sobrescribe antes de usarse, dos toman de otra señal un valor por defecto que también se sobrescribe y la última afecta a la rama de un estado inalcanzable. Quedan 86 mutantes efectivos.
+
+\section{Resultados}\label{sec:res}
+\subsection{Comprobaciones y cobertura}
+La regresión pasa sus 55 comprobaciones. El ensayo aleatorio, con cuatro semillas de \num{200000} relojes, completó \num{80015} transferencias, \num{35784} cesiones y \num{2024} reinicios. Sus 11,2~millones de comparaciones no encontraron discrepancias, y cada semilla por separado alcanzó la cobertura completa (Tabla~\ref{tab:cobertura}).
+
+\begin{table}[!t]
+\caption{Alcance de cada testbench}\label{tab:cobertura}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}Yrr@{}}
+\toprule
+ & \textbf{Regresión} & \textbf{Aleatorio} \\ \midrule
+Ciclos de bus completos & 5 & \num{80015} \\
+Comprobaciones & 55 & \num{11200000} \\
+Combinaciones de ciclo (de 256) & 4 & 256 \\
+Transiciones de estado (de 13) & 11 & 13 \\
+Fases de llegada de HOLD (de 6) & 2 & 6 \\
+Estados con reset (de 7) & 0 & 7 \\ \midrule
+Mutantes detectados (de 86) & 47 & 86 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Las dos transiciones que faltan en la regresión son permanecer en \T{w} y permanecer en HOLD: sus pruebas usan una sola espera y un solo reloj de cesión.
+
+\subsection{Mutantes}
+La regresión detecta 47 de los 86 mutantes efectivos, el \qty{55}{\percent}, y el ensayo aleatorio los detecta todos (Fig.~\ref{fig:mutantes}). Los 39 que escapan a la regresión no están repartidos al azar, sino que señalan lo que esta no mira:
+\begin{itemize}
+\item las líneas de estado S6 a S3, \texttt{busy} y la parte media de la dirección después de \T{1};
+\item \pin{DEN} y la permanencia del dato en \T{4}, y el sentido del transceptor al terminar;
+\item una solicitud que cambia durante el ciclo;
+\item la captura del dato en un reloj que no corresponde;
+\item las esperas y cesiones de más de un reloj.
+\end{itemize}
+Algunos huecos, como los de S6 a S3 y \texttt{busy}, se cierran con una comprobación más en las pruebas existentes.
+
+\begin{figure}[!t]
+\centering
+\input{figuras/mutantes.tex}
+\caption{Mutantes efectivos según el tipo de error introducido y el testbench que los detecta. El ensayo aleatorio detecta también todos los de la regresión.}\label{fig:mutantes}
+\end{figure}
+
+\subsection{Ritmo de transferencia}
+Con solicitudes continuas, 1000 transferencias seguidas confirmaron \eqref{eq:relojes} para $n$ de 0 a 7. Cada una mueve un byte, así que con reloj de \qty{5}{\mega\hertz} el máximo es de 1,00~MB/s, frente a los 1,25~MB/s de un 8088 que encadene ciclos (Fig.~\ref{fig:ritmo}). La diferencia es del \qty{20}{\percent} sin esperas y baja al \qty{8}{\percent} con siete.
+
+\begin{figure}[!t]
+\centering
+\input{figuras/ritmo.tex}
+\caption{Ritmo máximo con reloj de \qty{5}{\mega\hertz}. La curva del 8088 se calcula con los $4+n$ relojes por ciclo de su hoja de datos.}\label{fig:ritmo}
+\end{figure}
+
+\subsection{Espera de HOLD}
+Se activó HOLD en IDLE y en cada reloj del ciclo, con 0 a 3 esperas. Los 26 casos coinciden con \eqref{eq:hold}. Sin esperas, HLDA tarda entre 1 y 4 relojes, es decir, un máximo de \qty{0,8}{\micro\second} a \qty{5}{\mega\hertz}. Como no hay límite para las esperas, una memoria que nunca active READY retiene el bus indefinidamente.
+
+\section{Comparación con el 8088}\label{sec:comp}
+La Tabla~\ref{tab:comp} resume en qué se aparta el modelo de la hoja de datos~\cite{i8088}. La secuencia de estados, el contenido del bus en cada reloj y los relojes en que \pin{RD} y \pin{WR} están activas coinciden. Las diferencias se concentran en lo que ocurre dentro de un reloj y en la cesión del bus.
+
+\begin{table}[!t]
+\caption{La BIU frente a la hoja de datos del 8088}\label{tab:comp}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{0.19\columnwidth}YY@{}}
+\toprule
+\textbf{Aspecto} & \textbf{8088~\cite{i8088}} & \textbf{BIU} \\ \midrule
+Secuencia & \T{1} a \T{4}, \T{w} tras \T{3} & Igual \\ \addlinespace
+\pin{RD} y \pin{WR} & Activas en \T{2}, \T{3} y \T{w} & Igual \\ \addlinespace
+A19--A16 & Dirección en \T{1}, 0 en puertos; luego S6--S3 & Igual \\ \addlinespace
+Ciclos seguidos & $4+n$ relojes & $5+n$ relojes \\ \addlinespace
+ALE & Alta en la primera parte de \T{1}; la dirección dura al menos \qty{59}{\nano\second} más & Alta todo \T{1}; la dirección cambia al bajar ALE \\ \addlinespace
+\pin{DEN} & Hasta la mitad de \T{4} & Hasta el final de \T{3} o \T{w} \\ \addlinespace
+\IOM{} y DT/\pin{R} & Válidas desde el \T{4} anterior & Válidas desde \T{1} \\ \addlinespace
+Bus cedido & 25 líneas en alta impedancia & Solo las 8 de AD \\ \addlinespace
+Reset & Activo en alto, 4 relojes o más & Activo en bajo, asíncrono \\ \addlinespace
+Sin modelar & \multicolumn{2}{>{\raggedright\arraybackslash}p{0.72\columnwidth}@{}}{Reconocimiento de interrupciones, HALT, modo máximo, segmentos y cola de instrucciones} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Cesión incompleta.} Es la diferencia más importante. Durante HLDA, la hoja de datos deja en alta impedancia AD7--AD0, A15--A8, A19--A16, \pin{RD}, \pin{WR}, \IOM, DT/\pin{R} y \pin{DEN}. Se conectó una fuente débil a cada una de esas 25 líneas y solo la siguieron las ocho de AD; el módulo mantiene las otras 17 en un nivel fijo (Fig.~\ref{fig:cesion}). Otro maestro conectado directamente entraría en conflicto con él. Para usar HOLD en un sistema real hay que añadir tres estados a esas salidas.
+
+\textbf{Retención de la dirección.} En el 8088, la dirección permanece en AD al menos $T_{\mathrm{CHCL}}-\qty{10}{\nano\second}=\qty{59}{\nano\second}$ después de bajar ALE, con el reloj de \qty{5}{\mega\hertz}. En la BIU, ALE y AD cambian en el mismo flanco y ese margen es cero. En la simulación no se nota, porque la memoria toma la dirección a mitad de \T{1}, pero un circuito de retención real podría guardar parte del dato.
+
+\section{Limitaciones y trabajo futuro}
+\begin{itemize}
+\item \textbf{Síntesis:} el módulo solo se ha simulado, sin retardos. No se conocen su área ni su frecuencia máxima.
+\item \textbf{Salidas sin registrar:} ALE, \pin{RD} y \pin{WR} se decodifican del estado. En la simulación aparecen pulsos de duración nula en \pin{WR} al cambiar de estado, que la memoria del ensayo descarta. En un circuito, el paso de \T{3} a \T{w} cambia los tres bits del estado y podría producir pulsos falsos.
+\item \textbf{Solicitudes:} \texttt{req} se ignora durante un ciclo y no queda pendiente. La unidad de ejecución debe mantenerla hasta que suba \texttt{busy}.
+\item \textbf{Referencia:} describe el comportamiento previsto del módulo, con las diferencias de la Tabla~\ref{tab:comp} incluidas. Un error al interpretar la hoja de datos afectaría por igual al diseño y a la referencia.
+\item \textbf{Mutantes:} son cambios de un solo punto. Detectarlos todos no garantiza que no queden errores de otro tipo.
+\end{itemize}
+El orden que se propone es llevar a la regresión las comprobaciones que revelaron los mutantes, completar los tres estados durante HLDA, registrar las salidas de control y atender una solicitud en \T{4} para igualar los $4+n$ relojes. Con esos cambios tendría sentido sintetizar el módulo y conectarle una memoria real.
+
+\section{Conclusiones}
+La BIU presentada reproduce la secuencia del ciclo de bus del 8088 en modo mínimo, con esperas, ciclos de memoria y de puerto y cesión del bus, en un módulo de siete estados. Un ensayo aleatorio con una referencia independiente de la máquina de estados no encontró discrepancias con el comportamiento previsto en \num{80015} transferencias.
+
+El resultado más útil es sobre las propias pruebas. La regresión original pasa por completo y, sin embargo, deja escapar 39 de 86 errores introducidos a propósito. Contar mutantes convirtió la pregunta de si las pruebas bastan en una lista concreta de señales sin vigilar. La comparación con la hoja de datos cumple la misma función con el diseño: muestra que sirve como modelo del ciclo de bus, pero que aún no puede compartir un bus real con otro maestro.
+
+\begin{thebibliography}{99}
+\bibitem{enunciado} K. Sánchez Herrera, «Proyecto II: ambiente de verificación para módulo de interfaz de 8088», Verificación Funcional de Circuitos Integrados, Tecnológico de Costa Rica, I semestre de 2025.
+\bibitem{sv} \textit{IEEE Standard for SystemVerilog: Unified Hardware Design, Specification, and Verification Language}, IEEE Std 1800-2023, 2024. [En línea]. Disponible en: \url{https://doi.org/10.1109/IEEESTD.2024.10458102}
+\bibitem{uvm} \textit{IEEE Standard for Universal Verification Methodology Language Reference Manual}, IEEE Std 1800.2-2020, 2020. [En línea]. Disponible en: \url{https://doi.org/10.1109/IEEESTD.2020.9195920}
+\bibitem{repo} «BIU8088-RTL-UVM», repositorio del proyecto. [En línea]. Disponible en: \url{https://github.com/IPrometheusI/BIU8088-RTL-UVM}
+\bibitem{i8088} Intel, «8088 8-bit HMOS microprocessor: 8088/8088-2», hoja de datos 231456-006, agosto de 1990.
+\bibitem{icarus} S. Williams, «Icarus Verilog». [En línea]. Disponible en: \url{https://steveicarus.github.io/iverilog/}
+\bibitem{demillo} R. A. DeMillo, R. J. Lipton y F. G. Sayward, «Hints on test data selection: Help for the practicing programmer», \textit{Computer}, vol. 11, n.º 4, pp. 34--41, 1978. [En línea]. Disponible en: \url{https://doi.org/10.1109/C-M.1978.218136}
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,19 @@
+\begin{tikzpicture}[font=\footnotesize]
+\ondasinicio{Ciclos}{1.32}{0.60}
+\foreach \k in {0,...,12} \draw[gray!30,line width=0.3pt] (\k*\ow,0.35) -- (\k*\ow,-12*\oh-0.1);
+\draw[<->,black!70] (1*\ow,0.62) -- node[fill=white,inner sep=2pt]{lectura de memoria con una espera} (6*\ow,0.62);
+\draw[<->,black!70] (7*\ow,0.62) -- node[fill=white,inner sep=2pt]{escritura en un puerto} (11*\ow,0.62);
+\ondaestados{0}\ondareloj{1}
+\ondabit{2}{req}{\texttt{req}}{black!75}
+\ondabit{3}{ALE}{ALE}{azul}
+\ondabus{4}{AD}{AD7--AD0}{azul}
+\ondabus{5}{Ah}{A15--A8}{azul}
+\ondabus{6}{Au}{A19/S6--A16/S3}{azul}
+\ondabit{7}{RD}{\pin{RD}}{azul}
+\ondabit{8}{WR}{\pin{WR}}{azul}
+\ondabit{9}{DEN}{\pin{DEN}}{azul}
+\ondabit{10}{IOM}{\IOM{} y \DTR}{azul}
+\ondabit{11}{READY}{READY}{naranja}
+\ondabit{12}{done}{\texttt{done}}{black!75}
+\foreach \k/\y in {4/0,5/0.6,10/0.6} \fill[naranja] (\k*\ow,-11*\oh+\y*\oh) circle (1.9pt);
+\end{tikzpicture}

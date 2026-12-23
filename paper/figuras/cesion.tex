@@ -1,0 +1,16 @@
+\begin{tikzpicture}[font=\scriptsize]
+\ondasinicio{Cesion}{0.86}{0.47}
+\fill[naranja!9] (5*\ow,0.32) rectangle (7*\ow,-10*\oh-0.08);
+\foreach \k in {0,...,8} \draw[gray!30,line width=0.3pt] (\k*\ow,0.3) -- (\k*\ow,-10*\oh-0.08);
+\ondaestados{0}
+\ondabit{1}{HOLD}{HOLD}{naranja}
+\ondabit{2}{HLDA}{HLDA}{naranja}
+\ondabit{3}{ALE}{ALE}{azul}
+\ondabus{4}{AD}{AD7--AD0}{azul}
+\ondabus{5}{Ah}{A15--A8}{azul}
+\ondabus{6}{Au}{A19/S6--A16/S3}{azul}
+\ondabit{7}{WR}{\pin{WR}}{azul}
+\ondabit{8}{RD}{\pin{RD}}{azul}
+\ondabit{9}{DTR}{\DTR}{azul}
+\ondabit{10}{IOM}{\IOM}{azul}
+\end{tikzpicture}

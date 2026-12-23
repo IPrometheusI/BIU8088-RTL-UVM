@@ -1,0 +1,165 @@
+{
+ "dirigido": {
+  "pruebas": 5,
+  "comprobaciones": 55,
+  "combinaciones": 4,
+  "arcos": 11,
+  "hold": 2,
+  "reinicio": 0,
+  "ciclos": 5
+ },
+ "aleatorio": {
+  "errores": 0,
+  "comparaciones": 11200000,
+  "transferencias": 80015,
+  "lecturas": 40014,
+  "cesiones": 35784,
+  "reinicios": 2024,
+  "relojes": 800000,
+  "semillas": 4,
+  "cobertura_minima": {
+   "combinaciones": 256,
+   "arcos": 13,
+   "hold": 6,
+   "reinicio": 7,
+   "ciclos": 19841
+  }
+ },
+ "mediciones": {
+  "relojes_por_transferencia": {
+   "0": 5.0,
+   "1": 6.0,
+   "2": 7.0,
+   "3": 8.0,
+   "4": 9.0,
+   "5": 10.0,
+   "6": 11.0,
+   "7": 12.0
+  },
+  "espera_hold": {
+   "n=0": [
+    1,
+    4,
+    3,
+    2,
+    1
+   ],
+   "n=1": [
+    1,
+    5,
+    4,
+    3,
+    2,
+    1
+   ],
+   "n=2": [
+    1,
+    6,
+    5,
+    4,
+    3,
+    2,
+    1
+   ],
+   "n=3": [
+    1,
+    7,
+    6,
+    5,
+    4,
+    3,
+    2,
+    1
+   ]
+  },
+  "lineas_libres_en_HLDA": 8,
+  "lineas_que_deben_flotar": 25,
+  "retencion_ALE_ps": 0,
+  "solicitud_en_ciclo_activo_se_pierde": true
+ },
+ "mutantes": {
+  "total": 96,
+  "dirigido": 47,
+  "aleatorio": 86,
+  "por_clase": {
+   "constante": {
+    "total": 35,
+    "dirigido": 14,
+    "aleatorio": 28
+   },
+   "condición": {
+    "total": 24,
+    "dirigido": 13,
+    "aleatorio": 24
+   },
+   "estado siguiente": {
+    "total": 13,
+    "dirigido": 10,
+    "aleatorio": 12
+   },
+   "captura": {
+    "total": 7,
+    "dirigido": 5,
+    "aleatorio": 7
+   },
+   "fuente": {
+    "total": 17,
+    "dirigido": 5,
+    "aleatorio": 15
+   }
+  },
+  "sin_detectar_por_ninguno": [
+   "114: 20'h00000 -> 20'hFFFFF",
+   "115: 8'h00 -> 8'hFF",
+   "116: 1'b0 -> 1'b1",
+   "117: 1'b0 -> 1'b1",
+   "118: 2'b10 -> 2'b01",
+   "119: 1'b0 -> 1'b1",
+   "140: 8'h00 -> 8'hFF",
+   "106: ST_IDLE -> ST_T1",
+   "148: m_io_q -> write_en_q",
+   "149: write_en_q -> m_io_q"
+  ],
+  "solo_aleatorio": [
+   "120: 8'h00 -> 8'hFF",
+   "142: 8'h00 -> 8'hFF",
+   "143: 4'h0 -> 4'hF",
+   "150: 1'b1 -> 1'b0",
+   "154: 1'b0 -> 1'b1",
+   "155: 1'b0 -> 1'b1",
+   "156: 1'b1 -> 1'b0",
+   "173: 1'b0 -> 1'b1",
+   "189: 1'b0 -> 1'b1",
+   "192: 1'b1 -> 1'b0",
+   "196: 1'b1 -> 1'b0",
+   "202: 1'b0 -> 1'b1",
+   "203: 1'b0 -> 1'b1",
+   "204: 1'b1 -> 1'b0",
+   "133: (!write_en_q && (state_r == ST_T3 || state_r == ST_TW) && READY) -> (!((!write_en_q && (state_r == ST_T3 || state_r == ST_TW) && READY)))",
+   "194: (write_en_q) -> (!((write_en_q)))",
+   "66: && -> ||",
+   "124: && -> ||",
+   "124: && -> ||",
+   "133: && -> ||",
+   "133: && -> ||",
+   "66: != -> ==",
+   "66: != -> ==",
+   "133: == -> !=",
+   "133: == -> !=",
+   "94: ST_TW -> ST_T4",
+   "102: ST_HOLD -> ST_IDLE",
+   "129: segment_status_q   <= segment_status; -> ;",
+   "130: interrupt_enable_q <= interrupt_enable; -> ;",
+   "173: {1'b0, interrupt_enable_q, segment_status_q} -> {segment_status_q, interrupt_enable_q, 1'b0}",
+   "189: {1'b0, interrupt_enable_q, segment_status_q} -> {segment_status_q, interrupt_enable_q, 1'b0}",
+   "172: address_q[15:8] -> address_q[7:0]",
+   "188: address_q[15:8] -> address_q[7:0]",
+   "165: m_io_q -> write_en_q",
+   "166: write_en_q -> m_io_q",
+   "174: m_io_q -> write_en_q",
+   "190: m_io_q -> write_en_q",
+   "191: write_en_q -> m_io_q",
+   "195: write_data_q -> address_q[7:0]"
+  ]
+ }
+}

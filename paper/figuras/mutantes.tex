@@ -1,0 +1,8 @@
+\begin{tikzpicture}
+\begin{axis}[xbar stacked,width=0.80\columnwidth,height=4.9cm,xmin=0,xmax=30,bar width=8pt,
+  ytick={1,...,5},yticklabels={Condición,Constante,Fuente del dato,Estado siguiente,Captura},y dir=reverse,ymin=0.4,ymax=5.6,
+  xlabel={Mutantes efectivos},ymajorgrids=false,tick align=outside,legend style={at={(0.97,0.05)},anchor=south east}]
+\addplot[draw=azul,fill=azul!75] table[x=dirigido,y=k]{datos/mutantes.dat}; \addlegendentry{Regresión}
+\addplot[draw=naranja,pattern=north east lines,pattern color=naranja] table[x=solo,y=k]{datos/mutantes.dat}; \addlegendentry{Solo aleatorio}
+\end{axis}
+\end{tikzpicture}

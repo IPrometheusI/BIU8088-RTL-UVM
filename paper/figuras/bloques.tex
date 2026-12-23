@@ -1,0 +1,30 @@
+\begin{tikzpicture}[font=\footnotesize,t/.style={fill=white,inner sep=1.6pt}]
+\node[externo,minimum width=1.9cm,minimum height=5.6cm] (eu) at (0.95,2.4) {Unidad de\\ejecución\\[1mm]\scriptsize(o testbench)};
+\draw[azul,line width=0.8pt,rounded corners=3pt] (4.75,-0.65) rectangle (12.35,5.45);
+\node[anchor=north west,azul,font=\footnotesize\bfseries] at (4.85,5.38) {BIU, \texttt{rtl/DUT.v}};
+\node[bloque,minimum width=2.75cm,minimum height=1.1cm] (rd) at (10.7,4.6) {Registro de lectura\\\scriptsize captura en T\textsubscript{3} o T\textsubscript{w}};
+\node[bloque,minimum width=2.75cm,minimum height=1.1cm] (reg) at (6.5,3.05) {Registro de solicitud\\\scriptsize captura en IDLE};
+\node[bloque,minimum width=2.95cm,minimum height=1.1cm] (mux) at (10.7,3.05) {Dirección, estado y dato\\\scriptsize AD en tres estados};
+\node[bloque,minimum width=2.75cm,minimum height=1.1cm] (fsm) at (6.5,1.35) {Máquina de estados\\\scriptsize 7 estados};
+\node[bloque,minimum width=2.75cm,minimum height=1.1cm] (dec) at (10.7,1.35) {Decodificación\\de salidas};
+\node[externo,minimum width=1.7cm,minimum height=1.1cm] (lat) at (15.25,3.05) {Retención\\de dirección};
+\node[externo,minimum width=1.5cm,minimum height=2.3cm] (mem) at (17.2,1.35) {Memoria\\y puertos};
+\node[externo,minimum width=1.7cm,minimum height=0.75cm] (mas) at (15.3,-0.25) {Otro maestro};
+% lado interno
+\draw[->,bus] (rd.west) -- (eu.east |- rd) node[t,pos=0.88]{\texttt{read\_data}};
+\draw[->,bus] (eu.east |- reg) -- (reg.west); \node[above] at (3.3,3.05) {\texttt{req}, \texttt{address}}; \node[below] at (3.3,3.05) {\texttt{write\_data}, tipo};
+\draw[->] (fsm.west) -- (eu.east |- fsm); \node[t] at (3.3,1.35) {\texttt{busy}, \texttt{done}};
+% interior
+\draw[->,bus] (reg) -- (mux); \draw[->] (fsm) -- node[above]{\texttt{state}} (dec); \draw[->] (fsm) -- (reg); \draw[->] (dec) -- node[right]{selección} (mux);
+% bus multiplexado
+\draw[<->,bus] (mux.east) -- (lat.west); \node[above] at (13.6,3.05) {AD7--AD0}; \node[below] at (13.6,3.05) {A19/S6--A8};
+\fill (12.75,3.05) circle (1.5pt); \draw[->,bus] (12.75,3.05) |- (rd.east);
+\draw[<->,bus] (12.75,3.05) |- (mem.west |- 0,2.15); \node[t] at (13.7,2.15) {D7--D0};
+\draw[->,bus] (lat.east) -| (mem.north); \node[above] at (16.68,3.05) {A19--A0};
+% control
+\draw[->,azul] (dec.east |- 0,1.68) -| (lat.south); \node[t] at (13.7,1.68) {ALE};
+\draw[->,azul] (dec.east |- 0,1.18) -- (mem.west |- 0,1.18); \node[t] at (14.35,1.18) {\pin{RD}, \pin{WR}, \IOM, \pin{DEN}, \DTR};
+\draw[->,naranja] (mem.west |- 0,0.5) -| ([xshift=6mm]fsm.south); \node[t] at (13.7,0.5) {READY};
+\draw[->,azul] ([xshift=6mm]dec.south) |- (mas.west |- 0,-0.06); \node[t] at (13.35,-0.06) {HLDA};
+\draw[->,naranja] (mas.west |- 0,-0.44) -| ([xshift=-6mm]fsm.south); \node[t] at (13.35,-0.44) {HOLD};
+\end{tikzpicture}

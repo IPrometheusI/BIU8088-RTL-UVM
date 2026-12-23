@@ -1,0 +1,6 @@
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth,height=4.6cm,xmin=-0.3,xmax=7.3,ymin=0,ymax=1.4,xtick={0,...,7},xlabel={Relojes de espera por transferencia, $n$},ylabel={Ritmo (MB/s)},legend pos=south west]
+\addplot[naranja,densely dashed,line width=0.9pt,mark=square*,mark size=1.4pt,mark options={solid}] table[x=n,y=i8088]{datos/ritmo.dat}; \addlegendentry{8088, $f/(4+n)$}
+\addplot[azul,line width=0.9pt,mark=*,mark size=1.6pt] table[x=n,y=biu]{datos/ritmo.dat}; \addlegendentry{BIU, medido}
+\end{axis}
+\end{tikzpicture}

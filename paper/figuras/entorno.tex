@@ -1,0 +1,11 @@
+\begin{tikzpicture}[font=\scriptsize,b/.style={bloque,minimum height=9mm,minimum width=21mm}]
+\node[b,externo] (g) at (0,0) {Estímulos\\aleatorios};
+\node[b,line width=1pt] (d) at (3.2,0) {BIU\\(\texttt{DUT.v})};
+\node[b,externo] (m) at (6.4,0) {Memoria\\y puertos};
+\node[b,bloquen] (r) at (0,-1.75) {Referencia por\\cuenta de relojes};
+\node[b,bloquen] (c) at (3.2,-1.75) {Comparador de\\14 señales};
+\node[b,bloquen] (v) at (6.4,-1.75) {Monitor de\\cobertura};
+\draw[->] (g) -- (d); \draw[<->,bus] (d) -- node[above]{bus} (m);
+\draw[->] (g) -- (r); \draw[->] (r) -- node[above]{espera} (c); \draw[->] (d) -- node[left]{salidas} (c);
+\draw[->] ([xshift=6mm]d.south) -- ++(0,-0.42) -| (v.north);
+\end{tikzpicture}

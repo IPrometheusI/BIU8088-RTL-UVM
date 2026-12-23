@@ -1,0 +1,34 @@
+% Estilo común de las figuras: lo usan BIU_8088.tex y exportar.sh
+\usetikzlibrary{positioning,arrows.meta,calc,patterns}
+\definecolor{azul}{RGB}{31,94,168}
+\definecolor{naranja}{RGB}{208,92,20}
+\newcommand{\pin}[1]{$\overline{\text{#1}}$}
+\newcommand{\DTR}{DT/\pin{R}}\newcommand{\IOM}{IO/\pin{M}}
+\tikzset{>={Stealth[length=2mm]},
+  bloque/.style={draw=azul,fill=azul!7,rounded corners=2pt,align=center,inner sep=3pt},
+  bloquen/.style={bloque,draw=naranja,fill=naranja!9},
+  externo/.style={bloque,draw=black!60,fill=gray!10},
+  bus/.style={line width=1.3pt}}
+
+% ---- formas de onda ----
+% \ondasinicio{conjunto}{ancho de un reloj}{alto de una fila}; los datos están en datos/ondas.tex
+\newcommand{\ondasinicio}[3]{\def\oc{#1}\def\ow{#2}\def\oh{#3}\edef\on{\csname onda#1-n\endcsname}}
+\newcommand{\lista}[2]{\edef#1{\csname onda\oc-#2\endcsname}}
+\newcommand{\ondaestados}[1]{\lista{\tramos}{estado}%
+  \foreach \k/\e in \tramos {%
+    \def\rel{azul!10}\def\bor{azul}\ifnum\pdfstrcmp{\e}{IDLE}=0 \def\rel{white}\def\bor{black!45}\fi
+    \ifnum\pdfstrcmp{\e}{Tw}=0 \def\rel{naranja!16}\def\bor{naranja}\fi\ifnum\pdfstrcmp{\e}{HOLD}=0 \def\rel{naranja!16}\def\bor{naranja}\fi
+    \draw[draw=\bor,fill=\rel,line width=0.5pt] ({\k*\ow+0.02},{-#1*\oh-0.02}) rectangle ({(\k+1)*\ow-0.02},{-#1*\oh+0.62*\oh});
+    \node at ({(\k+0.5)*\ow},{-#1*\oh+0.30*\oh}) {\ifnum\pdfstrcmp{\e}{Tw}=0 T\textsubscript{w}\else\ifnum\pdfstrcmp{\e}{T1}=0 T\textsubscript{1}\else\ifnum\pdfstrcmp{\e}{T2}=0 T\textsubscript{2}\else\ifnum\pdfstrcmp{\e}{T3}=0 T\textsubscript{3}\else\ifnum\pdfstrcmp{\e}{T4}=0 T\textsubscript{4}\else\e\fi\fi\fi\fi\fi};}}
+\newcommand{\ondareloj}[1]{\node[left] at (-0.1,{-#1*\oh+0.3*\oh}) {CLK};
+  \pgfmathtruncatemacro{\ult}{\on-1}\foreach \k in {0,...,\ult}
+    \draw[line width=0.7pt,black!65] ({\k*\ow},{-#1*\oh}) -- ++(0,{0.6*\oh}) -- ++({0.5*\ow},0) -- ++(0,{-0.6*\oh}) -- ++({0.5*\ow},0);}
+% \ondabit{fila}{señal}{rótulo}{color}
+\newcommand{\ondabit}[4]{\node[left] at (-0.1,{-#1*\oh+0.3*\oh}) {#3};\lista{\tramos}{#2}%
+  \foreach \a/\b/\t/\v in \tramos {\ifnum\a>0 \draw[#4,line width=0.9pt,line cap=round] ({\a*\ow},{-#1*\oh}) -- ++(0,{0.6*\oh});\fi
+    \draw[#4,line width=0.9pt,line cap=round] ({\a*\ow},{-#1*\oh+\t*0.6*\oh}) -- ({\b*\ow},{-#1*\oh+\t*0.6*\oh});}}
+\newcommand{\ondabus}[4]{\node[left] at (-0.1,{-#1*\oh+0.3*\oh}) {#3};\lista{\tramos}{#2}%
+  \foreach \a/\b/\t/\v in \tramos {\ifnum\pdfstrcmp{\t}{z}=0
+      \draw[black!55,densely dashed,line width=0.7pt] ({\a*\ow+0.05},{-#1*\oh+0.3*\oh}) -- ({\b*\ow-0.05},{-#1*\oh+0.3*\oh});
+    \else \draw[#4,fill=#4!8,line width=0.8pt] ({\a*\ow},{-#1*\oh+0.3*\oh}) -- ++(0.07,{0.3*\oh}) -- ({\b*\ow-0.07},{-#1*\oh+0.6*\oh}) -- ++(0.07,{-0.3*\oh}) -- ++(-0.07,{-0.3*\oh}) -- ({\a*\ow+0.07},{-#1*\oh}) -- cycle;
+      \node at ({(\a+\b)*\ow/2},{-#1*\oh+0.29*\oh}) {\strut\v\,h};\fi}}

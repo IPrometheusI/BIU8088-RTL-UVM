@@ -1,0 +1,17 @@
+\begin{tikzpicture}[font=\scriptsize,rounded corners=2pt,
+ e/.style={circle,draw=azul,fill=azul!8,line width=0.8pt,minimum size=9.5mm,inner sep=0pt,font=\footnotesize},
+ o/.style={e,draw=naranja,fill=naranja!12},l/.style={e,draw=black!60,fill=gray!10}]
+\node[l] (i) at (0,0) {IDLE}; \node[e] (t1) at (2.45,0) {T\textsubscript{1}}; \node[e] (t2) at (3.8,0) {T\textsubscript{2}};
+\node[e] (t3) at (5.15,0) {T\textsubscript{3}}; \node[e] (t4) at (7.45,0) {T\textsubscript{4}};
+\node[o] (tw) at (6.3,1.55) {T\textsubscript{w}}; \node[o] (h) at (3.8,-2.0) {HOLD};
+\draw[->] (i) -- node[above]{\pin{HOLD}\,$\cdot$\,\texttt{req}} (t1); \draw[->] (t1) -- (t2); \draw[->] (t2) -- (t3);
+\draw[->] (t3) -- node[below]{READY} (t4); \draw[->] (t3) -- node[above left,inner sep=1pt]{\pin{READY}} (tw);
+\draw[->] (tw) -- node[above right,inner sep=1pt]{READY} (t4);
+\draw[->] (tw.120) to[out=120,in=60,looseness=5] node[above]{\pin{READY}} (tw.60);
+\draw[->] (i.120) to[out=120,in=60,looseness=5] node[above]{\pin{HOLD}\,$\cdot$\,\pin{\texttt{req}}} (i.60);
+\draw[->] (h.-60) to[out=-60,in=-120,looseness=5] node[below]{HOLD} (h.-120);
+\draw[->] (t4.-115) |- node[above,pos=0.76]{\pin{HOLD}} (3.8,-1.0) -| (i.-65);
+\draw[->] (t4.-65) |- node[above,pos=0.76]{HOLD} (h.east);
+\draw[->] (i.-115) |- node[below,pos=0.76]{HOLD} (h.190);
+\draw[->] (h.165) -| node[above,pos=0.24]{\pin{HOLD}} (i.-88);
+\end{tikzpicture}
