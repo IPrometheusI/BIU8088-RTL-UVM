@@ -1,96 +1,149 @@
 <div align="center">
 
-# Verificación funcional de una BIU 8088
+# BIU 8088
 
-Modelo en Verilog de una interfaz de bus inspirada en el Intel 8088 y testbench autochecking en SystemVerilog.
+Unidad de interfaz de bus en Verilog, inspirada en el Intel 8088 en modo mínimo, con un testbench
+que comprueba sus resultados por sí solo.
 
 ![Verilog](https://img.shields.io/badge/RTL-Verilog-1f6feb)
 ![SystemVerilog](https://img.shields.io/badge/testbench-SystemVerilog-654ff0)
 ![Icarus](https://img.shields.io/badge/simulaci%C3%B3n-Icarus%20Verilog-2ea44f)
-![Tests](https://img.shields.io/badge/regresi%C3%B3n-PASS-2ea44f)
+![Ensayo](https://img.shields.io/badge/ensayo%20aleatorio-80%20015%20transferencias-e16737)
+![Estado](https://img.shields.io/badge/estado-simulada%2C%20sin%20sintetizar-yellow)
+![Licencia](https://img.shields.io/badge/licencia-MIT-6E40C9)
 
-[Artículo (PDF)](paper/BIU_8088.pdf) · [Hoja de datos del 8088](docs/reference/8088.PDF) · [Enunciado del proyecto](docs/reference/Proyecto_2.pdf)
+<img src="docs/images/biu_8088_overview.svg" width="900" alt="Bloques de la BIU 8088 y formas de onda de una lectura y una escritura">
 
-<img src="docs/images/biu_8088_overview.svg" width="900" alt="Arquitectura y ciclo de bus de la BIU 8088">
+<sub>Arriba, los bloques de la BIU y el sistema con el que se conecta. Abajo, una lectura de memoria con una espera y una escritura en un puerto, trazadas desde la simulación.</sub>
+
+**[Leer el paper](paper/BIU_8088.pdf)** ·
+**[Ver el módulo](rtl/DUT.v)** ·
+**[Ver el testbench](tb/autocheck/tb_top.sv)** ·
+**[Hoja de datos del 8088](docs/reference/8088.PDF)** ·
+**[Enunciado](docs/reference/Proyecto_2.pdf)**
 
 </div>
 
-## Descripción
+## Principio de funcionamiento
 
-El DUT implementa una **Bus Interface Unit** mínima a nivel de ciclo. Una solicitud interna inicia la secuencia `T1 → T2 → T3 → T4`; si `READY` permanece bajo, la máquina inserta estados `Tw` antes de finalizar la transferencia.
+1. La unidad de ejecución pide un ciclo con `req` y entrega la dirección de 20 bits, el dato y el
+   tipo de ciclo. La BIU guarda todo en ese momento.
+2. En `T1`, el bus `AD` lleva la parte baja de la dirección y `ALE` avisa que hay que retenerla.
+3. Desde `T2`, el mismo bus lleva el dato, y `RD_n` o `WR_n` indica si se lee o se escribe.
+4. Si la memoria no está lista (`READY = 0`), se insertan relojes de espera `Tw` después de `T3`.
+5. En `T4` el ciclo termina y `done` vale 1. Si otro maestro pidió el bus con `HOLD`, la BIU se lo
+   cede y responde con `HLDA`.
 
-El diseño modela:
+No se modela la CPU completa: quedan fuera la decodificación de instrucciones, los registros de
+segmento y la cola de instrucciones.
 
-- bus `AD[7:0]` multiplexado entre dirección baja y datos;
-- direcciones `A_high[7:0]` y `A_upper[3:0]`;
-- señales `ALE`, `RD_n`, `WR_n`, `DEN_n`, `DT_R` e `IO_M`;
-- ciclos de lectura y escritura para memoria o I/O;
-- captura de datos y pulso de finalización `done`;
-- arbitraje `HOLD/HLDA` sin interrumpir un ciclo activo.
+## Características principales
 
-No se modela una CPU completa, decodificación de instrucciones ni *prefetch* autónomo. Las señales `req`, `write_en`, `address` y `write_data` representan la comunicación interna entre una unidad de ejecución y la BIU.
+- Bus `AD[7:0]` multiplexado entre dirección y dato, con alta impedancia.
+- Lectura y escritura, en memoria o en puertos de entrada y salida.
+- Estados de espera sin límite, según `READY`.
+- Cesión del bus con `HOLD` y `HLDA`, sin interrumpir un ciclo en curso.
+- Líneas de estado S6 a S3, con el segmento y la bandera de interrupciones.
+- Un solo módulo de Verilog, sin dependencias.
 
-## Estados del ciclo
+## Máquina de estados
+
+<p align="center">
+  <img src="docs/images/biu_8088_fsm.svg" alt="Máquina de estados de la BIU, con siete estados" width="620"><br>
+  <sub>Una barra indica que la señal vale 0. En azul, los relojes de todo ciclo; en naranja, la espera y la cesión del bus.</sub>
+</p>
 
 | Estado | Función |
-|:---:|---|
-| `IDLE` | Espera una solicitud o concede el bus. |
-| `T1` | Emite la dirección y activa `ALE`. |
-| `T2` | Multiplexa `AD` como datos y activa el *strobe*. |
-| `T3` | Ejecuta la transferencia y evalúa `READY`. |
-| `Tw` | Mantiene el ciclo mientras `READY=0`. |
-| `T4` | Cierra el ciclo y activa `done`. |
-| `HOLD` | Libera `AD` y mantiene `HLDA=1`. |
+| --- | --- |
+| `IDLE` | Espera una solicitud o concede el bus |
+| `T1` | Emite la dirección y activa `ALE` |
+| `T2` | Pasa `AD` a datos y activa `RD_n` o `WR_n` |
+| `T3` | Ejecuta la transferencia y evalúa `READY` |
+| `Tw` | Mantiene el ciclo mientras `READY = 0` |
+| `T4` | Cierra el ciclo y activa `done` |
+| `HOLD` | Libera `AD` y mantiene `HLDA = 1` |
 
-## Simulación
+## Verificación
 
-El flujo activo utiliza Icarus Verilog y un testbench autochecking:
+La regresión del proyecto aplica cinco pruebas: escritura y lectura de memoria, inserción de una
+espera, escritura en un puerto y cesión del bus. Requiere Icarus Verilog:
 
 ```bash
 make sim
 ```
 
-La regresión verifica:
-
-- escritura de memoria entre `T1` y `T4`;
-- lectura y captura de datos desde `AD`;
-- inserción y salida del estado `Tw`;
-- ciclo de I/O con `A_upper=0` durante `T1`;
-- concesión `HOLD/HLDA` desde `IDLE` y después de un ciclo activo.
-
-El resultado esperado es:
-
 ```text
 PASS: todos los tests del BIU 8088 pasaron
 ```
 
-## Artículo
+El [paper](paper/BIU_8088.pdf) añade un ensayo aleatorio con modelo de referencia. Para medir ambos,
+se introdujeron 86 errores en el diseño, uno a la vez, y se contó cuántos detecta cada uno:
 
-[`paper/`](paper/BIU_8088.pdf) contiene un artículo en formato IEEE sobre el diseño y su verificación. Añade a la
-regresión un ensayo aleatorio con modelo de referencia y una campaña de mutantes:
-
-| | Regresión (`make sim`) | Ensayo aleatorio |
-|---|:---:|:---:|
+| | Regresión | Ensayo aleatorio |
+| --- | --- | --- |
 | Ciclos de bus | 5 | 80 015 |
-| Combinaciones de ciclo cubiertas | 4 de 256 | 256 de 256 |
-| Mutantes detectados | 47 de 86 | 86 de 86 |
+| Combinaciones de ciclo cubiertas | 4 de 256 | **256 de 256** |
+| Transiciones de estado cubiertas | 11 de 13 | **13 de 13** |
+| Errores introducidos que detecta | 47 de 86 | **86 de 86** |
 
-También compara el módulo con la hoja de datos. La diferencia principal es que, durante `HLDA`, solo `AD` queda en
-alta impedancia; en el 8088 también se liberan las otras 17 líneas de dirección y control.
+El ensayo aleatorio no encontró discrepancias con el comportamiento previsto. Son resultados de
+simulación funcional: el módulo no se ha sintetizado.
 
-```bash
-python3 paper/datos/generar.py   # ensayos y datos de las figuras; requiere Icarus Verilog
-paper/compilar.sh                # genera el PDF
-paper/figuras/exportar.sh        # actualiza docs/images con las figuras del artículo
-```
+## Diferencias con el 8088
+
+| | 8088 | Esta BIU |
+| --- | --- | --- |
+| Secuencia `T1` a `T4`, con `Tw` tras `T3` | Sí | Igual |
+| Transferencias seguidas, con *n* esperas | 4 + *n* relojes | 5 + *n* relojes |
+| Líneas liberadas al ceder el bus | 25 | Solo las 8 de `AD` |
+| Dirección después de bajar `ALE` | Se mantiene al menos 59 ns | Cambia en el mismo flanco |
+| Reset | Activo en alto | Activo en bajo, asíncrono |
+
+Por la tercera fila, otro maestro conectado directamente al bus entraría en conflicto con la BIU.
+El paper detalla estas y otras diferencias.
 
 ## Pendiente
 
 - [ ] Poner en alta impedancia durante `HLDA` las 17 líneas que hoy siguen activas (`rtl/DUT.v`).
 - [ ] Atender una solicitud en `T4` para quitar el reloj extra entre transferencias seguidas (`rtl/DUT.v`).
-- [ ] Agregar a `tb/autocheck/tb_top.sv` las comprobaciones que faltan: detecta 47 de 86 mutantes.
-- [ ] Actualizar el artículo con la comparación antes y después de esos cambios.
+- [ ] Agregar a `tb/autocheck/tb_top.sv` las comprobaciones que faltan: detecta 47 de 86 errores introducidos.
+- [ ] Actualizar el paper con la comparación antes y después de esos cambios.
 - [ ] Sintetizar el módulo para conocer su área y su frecuencia máxima.
 - [ ] Decidir si se adapta el ambiente UVM a los puertos actuales.
 
-El ambiente UVM heredado se conserva como referencia histórica, pero no corresponde al flujo activo ni a los puertos actuales del DUT.
+## Paper
+
+[Diseño y Verificación de una Interfaz de Bus Inspirada en el Intel 8088](paper/BIU_8088.pdf), en
+formato IEEE. Los datos y las figuras se regeneran así:
+
+```bash
+python3 paper/datos/generar.py   # ensayos y datos de las figuras
+paper/compilar.sh                # genera el PDF
+paper/figuras/exportar.sh        # actualiza las figuras de docs/images
+```
+
+## Estructura del repositorio
+
+| Ruta | Contenido |
+| --- | --- |
+| [`rtl/DUT.v`](rtl/DUT.v) | Módulo actual de la BIU |
+| [`tb/autocheck/`](tb/autocheck/) | Testbench de la regresión |
+| [`paper/`](paper/) | Paper, con su fuente en LaTeX, las figuras y los ensayos que generan sus datos |
+| [`docs/images/`](docs/images/) | Figuras del paper en SVG, para este README |
+| [`docs/reference/`](docs/reference/) | Hoja de datos del 8088, enunciado e imágenes de consulta |
+| [`rtl/legacy/`](rtl/legacy/) | Primera versión: generador de direcciones, banco de segmentos, buffer y cola |
+| [`tb/legacy_uvm/`](tb/legacy_uvm/) | Ambiente UVM de la primera versión; no corresponde a los puertos actuales |
+| [`archive/`](archive/) | Versiones anteriores del RTL y de los testbenches |
+
+## Autores
+
+- Maickol A. Fernández Obando
+- Yerbis Vargas Morales
+- Ignacio Bolaños Jiménez
+
+Tecnológico de Costa Rica. Proyecto del curso **Verificación Funcional de Circuitos Integrados**.
+
+## Licencia
+
+[MIT](LICENSE). No cubre `docs/reference/`: la hoja de datos, el enunciado y las imágenes de consulta
+pertenecen a sus autores.
